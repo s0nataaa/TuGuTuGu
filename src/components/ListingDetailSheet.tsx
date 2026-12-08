@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
+  Flag,
   MapPin,
   ShoppingBag,
   Star,
@@ -10,22 +11,27 @@ import {
 } from 'lucide-react';
 import { FoodListing } from '../types/marketplace';
 import { formatRupiah } from '../data/mockMarketplace';
+import { ReportDraftInput, ReportIssueModal } from './ReportIssueModal';
 
 interface ListingDetailSheetProps {
   listing: FoodListing | null;
   onClose: () => void;
   onStartAction: (listing: FoodListing) => void;
+  onSubmitReport?: (draft: ReportDraftInput) => void;
 }
 
 export const ListingDetailSheet: React.FC<ListingDetailSheetProps> = ({
   listing,
   onClose,
   onStartAction,
+  onSubmitReport,
 }) => {
   const [imgError, setImgError] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   useEffect(() => {
     setImgError(false);
+    setReportOpen(false);
   }, [listing?.id]);
 
   if (!listing) return null;
@@ -180,6 +186,19 @@ export const ListingDetailSheet: React.FC<ListingDetailSheetProps> = ({
               {listing.rescuedCount.toLocaleString()} meals rescued here
             </span>
           </div>
+
+          {onSubmitReport && (
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={() => setReportOpen(true)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B6B6B] hover:text-[#E11900] dark:text-[#A3A8A3] dark:hover:text-[#FCA5A5]"
+              >
+                <Flag className="h-3.5 w-3.5" />
+                Report an issue with this listing
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Sticky Bottom CTA */}
@@ -217,6 +236,19 @@ export const ListingDetailSheet: React.FC<ListingDetailSheetProps> = ({
           </button>
         </div>
       </div>
+
+      {onSubmitReport && (
+        <ReportIssueModal
+          isOpen={reportOpen}
+          targetType="listing"
+          targetId={listing.id}
+          targetTitle={listing.title}
+          merchantId={listing.merchantId}
+          merchantName={listing.merchantName}
+          onClose={() => setReportOpen(false)}
+          onSubmit={onSubmitReport}
+        />
+      )}
     </div>
   );
 };

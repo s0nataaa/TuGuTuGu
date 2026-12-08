@@ -53,6 +53,11 @@ export const ConsumerSearch: React.FC<ConsumerSearchProps> = ({
       if (sortBy === 'nearest') return a.distanceKm - b.distanceKm;
       if (sortBy === 'lowest_price') return a.discountedPrice - b.discountedPrice;
       if (sortBy === 'biggest_discount') return b.discountPercent - a.discountPercent;
+      const promoDiff = Number(Boolean(b.isPromoted)) - Number(Boolean(a.isPromoted));
+      if (promoDiff !== 0) return promoDiff;
+      if (a.isPromoted && b.isPromoted) {
+        return (a.promotionOrder ?? 99) - (b.promotionOrder ?? 99);
+      }
       return b.rating - a.rating;
     });
   }, [listings, query, selectedCategory, freeOnly, midnightOnly, sortBy]);

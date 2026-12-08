@@ -14,19 +14,28 @@ import {
 } from 'lucide-react';
 import {
   ConsumerTab,
+  CustomerReport,
   EWalletProvider,
   FoodCategory,
   FoodListing,
+  ListingModerationStatus,
   LocationOption,
+  ManagedAccount,
   MerchantAccount,
   NotificationItem,
   OrderRecord,
+  PromotionTier,
+  ReportStatus,
+  SessionRole,
 } from './types/marketplace';
 import {
+  INITIAL_CUSTOMER_REPORTS,
   INITIAL_LISTINGS,
+  INITIAL_MANAGED_ACCOUNTS,
   INITIAL_NOTIFICATIONS,
   INITIAL_ORDERS,
   LOCATION_OPTIONS,
+  isAdminEmail,
 } from './data/mockMarketplace';
 import { ConsumerHome } from './components/ConsumerHome';
 import { ConsumerSearch } from './components/ConsumerSearch';
@@ -37,6 +46,8 @@ import { ConsumerAuth } from './components/ConsumerAuth';
 import { ListingDetailSheet } from './components/ListingDetailSheet';
 import { CheckoutFlow } from './components/CheckoutFlow';
 import { MerchantPortal } from './components/MerchantPortal';
+import { AdminDashboard } from './components/AdminDashboard';
+import { ReportDraftInput } from './components/ReportIssueModal';
 
 const DEFAULT_PROFILE: CustomerProfileData = {
   name: 'Nadia Pratama',
@@ -109,6 +120,42 @@ export default function App() {
     }
   }, [collectedStamps]);
 
+  const [managedAccounts, setManagedAccounts] = useState<ManagedAccount[]>(() => {
+    try {
+      const saved = localStorage.getItem('tugutugu_managed_accounts');
+      if (saved) return JSON.parse(saved) as ManagedAccount[];
+    } catch {
+      // ignore
+    }
+    return INITIAL_MANAGED_ACCOUNTS;
+  });
+
+  const [customerReports, setCustomerReports] = useState<CustomerReport[]>(() => {
+    try {
+      const saved = localStorage.getItem('tugutugu_customer_reports');
+      if (saved) return JSON.parse(saved) as CustomerReport[];
+    } catch {
+      // ignore
+    }
+    return INITIAL_CUSTOMER_REPORTS;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tugutugu_managed_accounts', JSON.stringify(managedAccounts));
+    } catch {
+      // ignore
+    }
+  }, [managedAccounts]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tugutugu_customer_reports', JSON.stringify(customerReports));
+    } catch {
+      // ignore
+    }
+  }, [customerReports]);
+
   const handleResetDemoData = () => {
     try {
       [
@@ -123,6 +170,9 @@ export default function App() {
         'tugutugu_security_settings',
         'tugutugu_merchant_account',
         'tugutugu_merchant_settings',
+        'tugutugu_managed_accounts',
+        'tugutugu_customer_reports',
+        'tugutugu_session_role',
       ].forEach((key) => localStorage.removeItem(key));
     } catch {
       // ignore
@@ -132,6 +182,8 @@ export default function App() {
     setSelectedLocation(LOCATION_OPTIONS[0]);
     setCollectedStamps(['m-sakura', 'm-dailybatch']);
     setMerchantAccount(null);
+    setManagedAccounts(INITIAL_MANAGED_ACCOUNTS);
+    setCustomerReports(INITIAL_CUSTOMER_REPORTS);
     setListings(INITIAL_LISTINGS);
     setOrders(INITIAL_ORDERS);
     setNotifications(INITIAL_NOTIFICATIONS);
@@ -167,7 +219,7 @@ export default function App() {
     }
   }, [theme]);
 
-  // Consumer Auth Flow
+  // Consumer & Admin Auth Flow
   const [isConsumerAuthenticated, setIsConsumerAuthenticated] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('tugutugu_consumer_auth');
@@ -178,6 +230,16 @@ export default function App() {
     return true;
   });
 
+  const [sessionRole, setSessionRole] = useState<SessionRole>(() => {
+    try {
+      const saved = localStorage.getItem('tugutugu_session_role');
+      if (saved === 'admin' || saved === 'consumer') return saved;
+    } catch {
+      // ignore
+    }
+    return isAdminEmail(customerProfile.email) ? 'admin' : 'consumer';
+  });
+
   useEffect(() => {
     try {
       localStorage.setItem('tugutugu_consumer_auth', String(isConsumerAuthenticated));
@@ -185,6 +247,14 @@ export default function App() {
       // ignore
     }
   }, [isConsumerAuthenticated]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tugutugu_session_role', sessionRole);
+    } catch {
+      // ignore
+    }
+  }, [sessionRole]);
 
   // Merchant Flow Mode
   const [appMode, setAppMode] = useState<'consumer' | 'merchant'>('consumer');
@@ -308,15 +378,156 @@ export default function App() {
     setDetailListing(null);
     setCheckoutListing(null);
     setAppMode('consumer');
+    setSessionRole('consumer');
     setIsConsumerAuthenticated(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleConsumerAuthenticate = (nextProfile: CustomerProfileData) => {
     setCustomerProfile(nextProfile);
+    const nextRole: SessionRole = isAdminEmail(nextProfile.email) ? 'admin' : 'consumer';
+    setSessionRole(nextRole);
+    setAppMode('consumer');
     setIsConsumerAuthenticated(true);
     setActiveTab('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Admin & Moderation Handlers (SCRUM-58)
+  const handleVerifyMerchant = (accountId: string) => {
+    setManagedAccounts((prev) =>
+      prev.map((acc) =>
+        acc.id === accountId
+          ? {
+              ...acc,
+              verified: true,
+              status: acc.status === 'pending_verification' ? 'active' : acc.status,
+            }
+          : acc
+      )
+    );
+  };
+
+  const handleToggleAccountSuspend = (accountId: string) => {
+    setManagedAccounts((prev) =>
+      prev.map((acc) =>
+        acc.id === accountId
+          ? {
+              ...acc,
+              status:
+                acc.status === 'suspended'
+                  ? acc.role === 'merchant' && !acc.verified
+                    ? 'pending_verification'
+                    : 'active'
+                  : 'suspended',
+            }
+          : acc
+      )
+    );
+  };
+
+  const handleModerateListing = (
+    listingId: string,
+    status: ListingModerationStatus,
+    reason?: string
+  ) => {
+    setListings((prev) =>
+      prev.map((item) =>
+        item.id === listingId
+          ? {
+              ...item,
+              moderationStatus: status,
+              moderationReason: reason,
+              isPromoted: status === 'taken_down' ? false : item.isPromoted,
+            }
+          : item
+      )
+    );
+  };
+
+  const handleUpdatePromotion = (
+    listingId: string,
+    promoted: boolean,
+    tier: PromotionTier = 'featured'
+  ) => {
+    setListings((prev) => {
+      const currentMax = prev.reduce(
+        (max, l) => (l.isPromoted && l.promotionOrder ? Math.max(max, l.promotionOrder) : max),
+        0
+      );
+      return prev.map((item) =>
+        item.id === listingId
+          ? {
+              ...item,
+              isPromoted: promoted,
+              promotionTier: promoted ? tier : undefined,
+              promotionOrder: promoted
+                ? (item.promotionOrder ?? currentMax + 1)
+                : undefined,
+            }
+          : item
+      );
+    });
+  };
+
+  const handleReorderPromotion = (listingId: string, direction: 'up' | 'down') => {
+    setListings((prev) => {
+      const promoted = prev
+        .filter((l) => l.isPromoted && l.moderationStatus !== 'taken_down')
+        .sort((a, b) => (a.promotionOrder ?? 99) - (b.promotionOrder ?? 99));
+      const idx = promoted.findIndex((l) => l.id === listingId);
+      const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (idx < 0 || swapIdx < 0 || swapIdx >= promoted.length) return prev;
+
+      const orderedIds = promoted.map((l) => l.id);
+      const temp = orderedIds[idx];
+      orderedIds[idx] = orderedIds[swapIdx];
+      orderedIds[swapIdx] = temp;
+
+      return prev.map((item) => {
+        const nextPos = orderedIds.indexOf(item.id);
+        return nextPos >= 0 ? { ...item, promotionOrder: nextPos + 1 } : item;
+      });
+    });
+  };
+
+  const handleUpdateReportStatus = (
+    reportId: string,
+    status: ReportStatus,
+    resolutionNote?: string
+  ) => {
+    setCustomerReports((prev) =>
+      prev.map((rep) =>
+        rep.id === reportId
+          ? {
+              ...rep,
+              status,
+              resolutionNote: resolutionNote ?? rep.resolutionNote,
+              resolvedAt:
+                status === 'resolved' || status === 'dismissed' ? 'Just now' : rep.resolvedAt,
+            }
+          : rep
+      )
+    );
+  };
+
+  const handleSubmitCustomerReport = (draft: ReportDraftInput) => {
+    const nextReport: CustomerReport = {
+      id: `REP-${Math.floor(2100 + Math.random() * 7899)}`,
+      reporterName: customerProfile.name,
+      reporterEmail: customerProfile.email,
+      targetType: draft.targetType,
+      targetId: draft.targetId,
+      targetTitle: draft.targetTitle,
+      merchantId: draft.merchantId,
+      merchantName: draft.merchantName,
+      category: draft.category,
+      description: draft.description,
+      severity: draft.severity,
+      status: 'open',
+      createdAt: 'Just now',
+    };
+    setCustomerReports((prev) => [nextReport, ...prev]);
   };
 
   const handleConfirmCodAndPickup = (orderId: string) => {
@@ -369,7 +580,7 @@ export default function App() {
     setListings((prev) => prev.filter((l) => l.id !== listingId));
   };
 
-  // Enforce user login before accessing consumer or merchant views
+  // Enforce user login before accessing consumer, merchant, or admin views
   if (!isConsumerAuthenticated) {
     return (
       <ConsumerAuth
@@ -378,6 +589,60 @@ export default function App() {
       />
     );
   }
+
+  // Stealth Admin Route: Automatically mounted when signed in with an admin account
+  if (sessionRole === 'admin') {
+    return (
+      <AdminDashboard
+        adminEmail={customerProfile.email}
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        accounts={managedAccounts}
+        listings={listings}
+        orders={orders}
+        reports={customerReports}
+        onVerifyMerchant={handleVerifyMerchant}
+        onToggleAccountSuspend={handleToggleAccountSuspend}
+        onModerateListing={handleModerateListing}
+        onUpdatePromotion={handleUpdatePromotion}
+        onReorderPromotion={handleReorderPromotion}
+        onUpdateReportStatus={handleUpdateReportStatus}
+        onSignOut={handleConsumerLogout}
+      />
+    );
+  }
+
+  // Enforce customer suspension created in Admin Accounts (4.3.1)
+  const matchedCustomerAccount = managedAccounts.find(
+    (a) =>
+      a.role === 'customer' &&
+      a.email.toLowerCase() === customerProfile.email.trim().toLowerCase()
+  );
+  if (matchedCustomerAccount?.status === 'suspended') {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#FCF9F8] px-4 text-center dark:bg-[#0D0E0D] dark:text-[#F3F4F6]">
+        <div className="max-w-md rounded-2xl border border-[#E5E5E5] bg-white p-6 shadow-sm dark:border-[#2A2D2A] dark:bg-[#161816]">
+          <h1 className="font-display text-lg font-bold text-[#B42318] dark:text-[#FCA5A5]">
+            Account Temporarily Suspended
+          </h1>
+          <p className="mt-2 text-xs leading-relaxed text-[#6B6B6B] dark:text-[#A3A8A3]">
+            The account <strong className="font-mono">{customerProfile.email}</strong> has been
+            suspended by TuGuTuGu platform administration. Please sign in with another account.
+          </p>
+          <button
+            type="button"
+            onClick={handleConsumerLogout}
+            className="mt-5 min-h-[44px] w-full rounded-xl bg-black px-4 font-display text-xs font-semibold text-white dark:bg-[#06C167] dark:text-[#00210D]"
+          >
+            Back to Sign In
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Filter out listings taken down by Admin moderation (4.3.2)
+  const visibleListings = listings.filter((l) => l.moderationStatus !== 'taken_down');
 
   // Render Merchant Mode (only accessible after logging in as user)
   if (appMode === 'merchant') {
@@ -496,7 +761,7 @@ export default function App() {
       <main className="mx-auto max-w-7xl px-4 sm:px-6">
         {activeTab === 'home' && (
           <ConsumerHome
-            listings={listings}
+            listings={visibleListings}
             recentlyViewedIds={recentlyViewedIds}
             selectedLocation={selectedLocation}
             notifications={notifications}
@@ -511,7 +776,7 @@ export default function App() {
         {activeTab === 'search' && (
           <ConsumerSearch
             key={`${searchSeedQuery}-${searchSeedCategory}`}
-            listings={listings}
+            listings={visibleListings}
             initialQuery={searchSeedQuery}
             initialCategory={searchSeedCategory}
             onSelectListing={handleSelectListing}
@@ -521,7 +786,7 @@ export default function App() {
 
         {activeTab === 'explore' && (
           <ConsumerExplore
-            listings={listings}
+            listings={visibleListings}
             orders={orders}
             collectedStamps={collectedStamps}
             onCollectStamp={handleCollectStamp}
@@ -539,6 +804,7 @@ export default function App() {
             onCancelOrder={handleCancelOrder}
             onExploreHome={() => setActiveTab('home')}
             onSelectListing={handleSelectListing}
+            onSubmitReport={handleSubmitCustomerReport}
           />
         )}
 
@@ -611,6 +877,7 @@ export default function App() {
         listing={detailListing}
         onClose={() => setDetailListing(null)}
         onStartAction={handleQuickAction}
+        onSubmitReport={handleSubmitCustomerReport}
       />
 
       {/* Checkout / Free Claim Flow Modal */}

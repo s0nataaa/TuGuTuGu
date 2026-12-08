@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Clock,
   Copy,
+  Flag,
   Leaf,
   MapPin,
   QrCode,
@@ -22,6 +23,7 @@ import {
 import { FoodListing, OrderRecord } from '../types/marketplace';
 import { formatRupiah } from '../data/mockMarketplace';
 import { QrCodeSvg } from './QrCodeSvg';
+import { ReportDraftInput, ReportIssueModal } from './ReportIssueModal';
 
 interface ConsumerOrdersProps {
   orders: OrderRecord[];
@@ -31,6 +33,7 @@ interface ConsumerOrdersProps {
   onCancelOrder: (orderId: string) => void;
   onExploreHome: () => void;
   onSelectListing?: (listing: FoodListing) => void;
+  onSubmitReport?: (draft: ReportDraftInput) => void;
 }
 
 export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
@@ -41,12 +44,14 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
   onCancelOrder,
   onExploreHome,
   onSelectListing,
+  onSubmitReport,
 }) => {
   const [tab, setTab] = useState<'active' | 'past'>('active');
   const [ticketOrder, setTicketOrder] = useState<OrderRecord | null>(() =>
     highlightedOrderId ? orders.find((o) => o.id === highlightedOrderId) ?? null : null
   );
   const [detailOrder, setDetailOrder] = useState<OrderRecord | null>(null);
+  const [reportOrder, setReportOrder] = useState<OrderRecord | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const activeOrders = orders.filter((o) => o.pickupStatus === 'Ready for Pickup');
@@ -645,6 +650,17 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
                     Browse More Surplus Food
                   </button>
                 )}
+
+                {onSubmitReport && (
+                  <button
+                    type="button"
+                    onClick={() => setReportOrder(detailOrder)}
+                    className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B] hover:border-[#E11900]/40 hover:text-[#E11900] dark:border-[#2E322E] dark:text-[#A3A8A3] dark:hover:border-[#5C231D] dark:hover:text-[#FCA5A5]"
+                  >
+                    <Flag className="h-3.5 w-3.5" />
+                    Report Order Issue
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -766,6 +782,19 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {onSubmitReport && reportOrder && (
+        <ReportIssueModal
+          isOpen={Boolean(reportOrder)}
+          targetType="order"
+          targetId={reportOrder.id}
+          targetTitle={reportOrder.listingTitle}
+          merchantId={reportOrder.merchantId}
+          merchantName={reportOrder.merchantName}
+          onClose={() => setReportOrder(null)}
+          onSubmit={onSubmitReport}
+        />
       )}
     </div>
   );

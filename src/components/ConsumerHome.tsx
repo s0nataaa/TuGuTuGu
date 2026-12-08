@@ -96,6 +96,9 @@ export const ConsumerHome: React.FC<ConsumerHomeProps> = ({
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
+  const promotedListings = [...listings]
+    .filter((l) => l.isPromoted && l.stock > 0)
+    .sort((a, b) => (a.promotionOrder ?? 99) - (b.promotionOrder ?? 99));
   const midnightDeals = listings.filter((l) => l.isMidnightDeal);
   const freeFood = listings.filter((l) => l.discountedPrice <= 0 || l.discountPercent >= 100);
   const upTo90Off = [...listings]
@@ -379,6 +382,48 @@ export const ConsumerHome: React.FC<ConsumerHomeProps> = ({
           })}
         </div>
       </section>
+
+      {/* FEATURED & PROMOTED PICKS (Synced from Admin Promoted Listings 4.3.4) */}
+      {promotedListings.length > 0 && (
+        <section aria-labelledby="sec-promoted">
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#006D37] dark:text-[#06C167]">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Curated Spotlights</span>
+              </div>
+              <h2
+                id="sec-promoted"
+                className="font-display text-base font-bold text-[#1A1A1A] sm:text-xl dark:text-[#F5F5F5]"
+              >
+                Featured &amp; Promoted Picks
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onSearchSubmit('', 'All')}
+              className="text-xs font-semibold text-[#006D37] hover:underline dark:text-[#06C167]"
+            >
+              See all
+            </button>
+          </div>
+
+          <HorizontalCarousel
+            ariaLabel="Featured & Promoted Picks"
+            className="-mx-4 scroll-pl-4 gap-3.5 px-4 pb-1 sm:mx-0 sm:gap-4 sm:px-0"
+          >
+            {promotedListings.map((item) => (
+              <FoodCard
+                key={item.id}
+                listing={item}
+                variant="carousel"
+                onSelect={onSelectListing}
+                onQuickAction={onQuickAction}
+              />
+            ))}
+          </HorizontalCarousel>
+        </section>
+      )}
 
       {/* 2. MIDNIGHT DEALS (Dark-themed section banner + edge-to-edge mobile carousel) */}
       <section

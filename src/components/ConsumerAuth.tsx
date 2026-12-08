@@ -20,6 +20,11 @@ const SIMULATED_GOOGLE_ACCOUNTS: CustomerProfileData[] = [
     email: 'raditya.indra@gmail.com',
     phone: '+62 813-9012-7741',
   },
+  {
+    name: 'Admin TuGuTuGu',
+    email: 'admin@tugutugu.id',
+    phone: '+62 811-0000-0001',
+  },
 ];
 
 const GoogleGIcon: React.FC<{ className?: string }> = ({ className = 'h-5 w-5' }) => (

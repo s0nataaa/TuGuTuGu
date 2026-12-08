@@ -55,6 +55,12 @@ export const FoodCard: React.FC<FoodCardProps> = ({
           </span>
         )}
 
+        {listing.isPromoted && (
+          <span className="inline-flex h-6 items-center rounded-full bg-white/95 px-2.5 text-[11px] font-bold text-[#006D37] shadow-xs dark:bg-[#141614]/90 dark:text-[#06C167]">
+            Featured
+          </span>
+        )}
+
         {countdownText && (
           <span className="inline-flex h-6 items-center gap-1 rounded-full bg-[#E11900] px-2.5 text-[11px] font-semibold text-white tabular-nums">
             <Clock className="h-3 w-3" />
@@ -134,6 +140,14 @@ export const FoodCard: React.FC<FoodCardProps> = ({
             <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#6B6B6B] dark:text-[#A3A8A3] sm:text-xs">
               <Clock className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
               <span className="truncate">{listing.pickupWindow}</span>
+              {listing.isPromoted && (
+                <>
+                  <span>·</span>
+                  <span className="shrink-0 font-semibold text-[#006D37] dark:text-[#06C167]">
+                    Featured
+                  </span>
+                </>
+              )}
               {isAlmostGone && (
                 <>
                   <span>·</span>

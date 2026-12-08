@@ -129,6 +129,69 @@ export interface FoodListing {
   vegetarian?: boolean;
   nutFree?: boolean;
   weightKg?: number;
+  // Admin moderation & promotion sync (SCRUM-60 & SCRUM-62)
+  moderationStatus?: ListingModerationStatus;
+  moderationReason?: string;
+  isPromoted?: boolean;
+  promotionTier?: PromotionTier;
+  promotionOrder?: number;
+}
+
+export type SessionRole = 'consumer' | 'admin';
+
+export type ListingModerationStatus = 'approved' | 'flagged' | 'taken_down';
+
+export type PromotionTier = 'spotlight' | 'featured';
+
+export type ManagedAccountRole = 'customer' | 'merchant';
+
+export type ManagedAccountStatus = 'active' | 'pending_verification' | 'suspended';
+
+export interface ManagedAccount {
+  id: string;
+  role: ManagedAccountRole;
+  name: string;
+  email: string;
+  phone: string;
+  neighborhood: string;
+  category?: FoodCategory;
+  status: ManagedAccountStatus;
+  verified: boolean;
+  joinedAt: string;
+  rating?: number;
+  totalOrdersCount?: number;
+  totalSavingsAmount?: number;
+  warningCount?: number;
+}
+
+export type ReportCategory =
+  | 'Food Quality & Safety'
+  | 'Misleading Price / Not Free'
+  | 'Store Closed Early'
+  | 'Missing Items'
+  | 'Hygiene Concern'
+  | 'Other';
+
+export type ReportSeverity = 'low' | 'medium' | 'high';
+
+export type ReportStatus = 'open' | 'in_review' | 'resolved' | 'dismissed';
+
+export interface CustomerReport {
+  id: string;
+  reporterName: string;
+  reporterEmail: string;
+  targetType: 'listing' | 'order' | 'merchant';
+  targetId: string;
+  targetTitle: string;
+  merchantId: string;
+  merchantName: string;
+  category: ReportCategory;
+  description: string;
+  severity: ReportSeverity;
+  status: ReportStatus;
+  createdAt: string;
+  resolutionNote?: string;
+  resolvedAt?: string;
 }
 
 export interface OrderRecord {
