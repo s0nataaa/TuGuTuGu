@@ -108,7 +108,12 @@ export function rowToOrder(row: OrderRow): OrderRecord {
     totalAmount: row.total_amount,
     totalSavings: row.total_savings,
     paymentMethod: row.payment_method === 'free' ? undefined : row.payment_method,
-    ewalletProvider: row.ewallet_provider ?? undefined,
+    ewalletProvider:
+      row.ewallet_provider === 'ShopeePay'
+        ? 'ShopeePay'
+        : row.ewallet_provider
+          ? 'GoPay'
+          : undefined,
     paymentStatus: PAYMENT_LABEL[row.payment_status],
     pickupStatus: PICKUP_LABEL[row.pickup_status],
     customerName: row.customer_name,

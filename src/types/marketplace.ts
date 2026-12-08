@@ -8,7 +8,7 @@ export type FoodCategory =
 
 export type ConsumerTab = 'home' | 'search' | 'explore' | 'orders' | 'profile';
 
-export type EWalletProvider = 'GoPay' | 'OVO' | 'DANA' | 'ShopeePay';
+export type EWalletProvider = 'GoPay' | 'ShopeePay';
 
 export type PaymentMethod = 'ewallet' | 'cod';
 

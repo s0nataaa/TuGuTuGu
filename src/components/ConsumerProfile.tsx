@@ -43,6 +43,7 @@ import {
   formatRupiah,
 } from '../data/mockMarketplace';
 import { ShareImpactModal } from './ShareImpactModal';
+import { BrandLogo } from './BrandLogo';
 
 export interface CustomerProfileData {
   name: string;
@@ -58,7 +59,6 @@ interface ConsumerProfileProps {
   defaultWallet: EWalletProvider;
   onSelectDefaultWallet: (wallet: EWalletProvider) => void;
   orders: OrderRecord[];
-  collectedStampsCount: number;
   onOpenMerchantLogin: () => void;
   onOpenMerchantRegister: () => void;
   onNavigateOrders: () => void;
@@ -118,27 +118,11 @@ const DEFAULT_WALLETS: WalletItemState[] = [
     badgeColor: 'bg-[#00AED6] text-white',
   },
   {
-    id: 'OVO',
-    label: 'OVO',
-    linked: true,
-    accountHint: '+62 812-••••-4890',
-    balanceLabel: 'Rp 128.500',
-    badgeColor: 'bg-[#4C3494] text-white',
-  },
-  {
-    id: 'DANA',
-    label: 'DANA',
-    linked: true,
-    accountHint: '+62 812-••••-4890',
-    balanceLabel: 'Rp 84.000',
-    badgeColor: 'bg-[#118EEA] text-white',
-  },
-  {
     id: 'ShopeePay',
     label: 'ShopeePay',
-    linked: false,
-    accountHint: 'Belum terhubung',
-    balanceLabel: '—',
+    linked: true,
+    accountHint: '+62 812-••••-4890',
+    balanceLabel: 'Rp 160.000',
     badgeColor: 'bg-[#EE4D2D] text-white',
   },
 ];
@@ -170,7 +154,6 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
   defaultWallet,
   onSelectDefaultWallet,
   orders,
-  collectedStampsCount,
   onOpenMerchantLogin,
   onOpenMerchantRegister,
   onNavigateOrders,
@@ -217,7 +200,13 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
   const [wallets, setWallets] = useState<WalletItemState[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_WALLETS_KEY);
-      if (saved) return JSON.parse(saved) as WalletItemState[];
+      if (saved) {
+        const parsed = JSON.parse(saved) as WalletItemState[];
+        const valid = parsed.filter(
+          (w) => w.id === 'GoPay' || w.id === 'ShopeePay'
+        );
+        if (valid.length === 2) return valid;
+      }
     } catch {
       // ignore
     }
@@ -337,10 +326,9 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
     .filter((o) => o.pickupStatus !== 'Cancelled')
     .reduce((acc, o) => acc + o.quantity, 0);
   const co2SavedKg = (rescuedBags * 2.5).toFixed(1);
-  const storesExploredCount = Math.max(
-    collectedStampsCount,
-    new Set(orders.filter((o) => o.pickupStatus !== 'Cancelled').map((o) => o.merchantId)).size
-  );
+  const storesExploredCount = new Set(
+    orders.filter((o) => o.pickupStatus !== 'Cancelled').map((o) => o.merchantId)
+  ).size;
 
   // Dynamic Subtitles for Settings Rows
   const linkedWalletNames = wallets.filter((w) => w.linked).map((w) => w.id);
@@ -450,7 +438,7 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
               </button>
             </div>
             <p className="truncate text-xs text-[#6B6B6B] sm:text-sm dark:text-[#A3A8A3]">
-              {profile.email} · {collectedStampsCount} Stempel Toko
+              {profile.email} · {storesExploredCount} Toko Dijelajahi
             </p>
           </div>
         </div>
@@ -850,15 +838,19 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-3">
-                              <span
-                                className={`flex h-9 min-w-[68px] items-center justify-center rounded-lg px-2 font-display text-xs font-bold ${w.badgeColor}`}
-                              >
-                                {w.label}
-                              </span>
+                              <BrandLogo
+                                brand={w.id === 'GoPay' ? 'gopay' : 'shopeepay'}
+                                size="lg"
+                              />
                               <div>
-                                <p className="text-xs font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
-                                  {w.linked ? w.balanceLabel : 'Belum Terhubung'}
-                                </p>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-display text-xs font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                                    {w.label}
+                                  </span>
+                                  <span className="text-[11px] font-semibold text-[#006D37] dark:text-[#06C167]">
+                                    · {w.linked ? w.balanceLabel : 'Belum Terhubung'}
+                                  </span>
+                                </div>
                                 <p className="text-[11px] text-[#6B6B6B] dark:text-[#A3A8A3]">
                                   {w.accountHint}
                                 </p>
@@ -1381,7 +1373,7 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
                       Privasi &amp; Penyimpanan Lokal
                     </p>
                     <p className="mt-1">
-                      Pada mode prototype ini, seluruh perubahan profil, stempel toko, lokasi,
+                      Pada mode prototype ini, seluruh perubahan profil, lokasi,
                       e-wallet default, preferensi diet, dan pengaturan alert disimpan secara lokal di
                       perangkatmu (<code className="font-mono">localStorage</code>) tanpa dikirim ke
                       server eksternal.

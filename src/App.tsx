@@ -48,6 +48,7 @@ import { CheckoutFlow } from './components/CheckoutFlow';
 import { MerchantPortal } from './components/MerchantPortal';
 import { AdminDashboard } from './components/AdminDashboard';
 import { ReportDraftInput } from './components/ReportIssueModal';
+import { PromoPopupModal } from './components/PromoPopupModal';
 
 const DEFAULT_PROFILE: CustomerProfileData = {
   name: 'Nadia Pratama',
@@ -61,14 +62,6 @@ export default function App() {
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
   const [selectedLocation, setSelectedLocation] = useState<LocationOption>(LOCATION_OPTIONS[0]);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(['bag-01', 'bag-04']);
-  const [collectedStamps, setCollectedStamps] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('tugutugu_stamps');
-      return saved ? (JSON.parse(saved) as string[]) : ['m-sakura', 'm-dailybatch'];
-    } catch {
-      return ['m-sakura', 'm-dailybatch'];
-    }
-  });
 
   const [customerProfile, setCustomerProfile] = useState<CustomerProfileData>(() => {
     try {
@@ -82,12 +75,7 @@ export default function App() {
   const [defaultWallet, setDefaultWallet] = useState<EWalletProvider>(() => {
     try {
       const saved = localStorage.getItem('tugutugu_default_wallet');
-      if (
-        saved === 'GoPay' ||
-        saved === 'OVO' ||
-        saved === 'DANA' ||
-        saved === 'ShopeePay'
-      ) {
+      if (saved === 'GoPay' || saved === 'ShopeePay') {
         return saved;
       }
     } catch {
@@ -111,14 +99,6 @@ export default function App() {
       // Ignore storage quota errors in prototype mode
     }
   }, [defaultWallet]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('tugutugu_stamps', JSON.stringify(collectedStamps));
-    } catch {
-      // Ignore storage quota errors in prototype mode
-    }
-  }, [collectedStamps]);
 
   const [managedAccounts, setManagedAccounts] = useState<ManagedAccount[]>(() => {
     try {
@@ -159,7 +139,6 @@ export default function App() {
   const handleResetDemoData = () => {
     try {
       [
-        'tugutugu_stamps',
         'tugutugu_profile',
         'tugutugu_default_wallet',
         'tugutugu_saved_locations',
@@ -180,7 +159,6 @@ export default function App() {
     setCustomerProfile(DEFAULT_PROFILE);
     setDefaultWallet('GoPay');
     setSelectedLocation(LOCATION_OPTIONS[0]);
-    setCollectedStamps(['m-sakura', 'm-dailybatch']);
     setMerchantAccount(null);
     setManagedAccounts(INITIAL_MANAGED_ACCOUNTS);
     setCustomerReports(INITIAL_CUSTOMER_REPORTS);
@@ -195,9 +173,10 @@ export default function App() {
   const [searchSeedCategory, setSearchSeedCategory] = useState<FoodCategory | 'All'>('All');
   const [highlightedOrderId, setHighlightedOrderId] = useState<string | null>(null);
 
-  // Detail & Checkout Overlays
+  // Detail, Checkout & Launch Promo Ad Overlays
   const [detailListing, setDetailListing] = useState<FoodListing | null>(null);
   const [checkoutListing, setCheckoutListing] = useState<FoodListing | null>(null);
+  const [showPromoPopup, setShowPromoPopup] = useState<boolean>(true);
 
   // Theme State (light | dark)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -307,10 +286,6 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleCollectStamp = (merchantId: string) => {
-    setCollectedStamps((prev) => (prev.includes(merchantId) ? prev : [...prev, merchantId]));
-  };
-
   const handleCompleteOrder = (newOrder: OrderRecord) => {
     setOrders((prev) => [newOrder, ...prev]);
     setListings((prev) =>
@@ -320,7 +295,6 @@ export default function App() {
           : item
       )
     );
-    handleCollectStamp(newOrder.merchantId);
   };
 
   const handleViewMyOrder = (orderId: string) => {
@@ -389,6 +363,7 @@ export default function App() {
     setSessionRole(nextRole);
     setAppMode('consumer');
     setIsConsumerAuthenticated(true);
+    setShowPromoPopup(nextRole === 'consumer');
     setActiveTab('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -788,8 +763,6 @@ export default function App() {
           <ConsumerExplore
             listings={visibleListings}
             orders={orders}
-            collectedStamps={collectedStamps}
-            onCollectStamp={handleCollectStamp}
             onSelectListing={handleSelectListing}
             onQuickAction={handleQuickAction}
           />
@@ -817,7 +790,6 @@ export default function App() {
             defaultWallet={defaultWallet}
             onSelectDefaultWallet={setDefaultWallet}
             orders={orders}
-            collectedStampsCount={collectedStamps.length}
             theme={theme}
             onChangeTheme={setTheme}
             onOpenMerchantLogin={handleOpenMerchantLogin}
@@ -890,6 +862,22 @@ export default function App() {
           onClose={() => setCheckoutListing(null)}
           onCompleteOrder={handleCompleteOrder}
           onViewMyOrder={handleViewMyOrder}
+        />
+      )}
+
+      {/* Mobile-Breakpoint Launch Promo Pop-up Ad (GoPay & Shopee Collab) */}
+      {showPromoPopup && !detailListing && !checkoutListing && visibleListings.length > 0 && (
+        <PromoPopupModal
+          listings={visibleListings}
+          onClose={() => setShowPromoPopup(false)}
+          onSelectProduct={(listing) => {
+            setShowPromoPopup(false);
+            handleSelectListing(listing);
+          }}
+          onExplorePromo={() => {
+            setShowPromoPopup(false);
+            handleSearchFromHome('', 'All');
+          }}
         />
       )}
     </div>

@@ -149,6 +149,57 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     [listings]
   );
 
+  // Aggregate & anonymous surplus trend insights (for Admin Overview)
+  const surplusTrendInsights = useMemo(() => {
+    const activeListings = listings.filter((l) => l.moderationStatus !== 'taken_down');
+    const totalBags = Math.max(1, activeListings.length);
+
+    const earlyCount = activeListings.filter((l) => (l.releaseHour ?? 19) < 19).length;
+    const eveningCount = activeListings.filter(
+      (l) => (l.releaseHour ?? 19) >= 19 && (l.releaseHour ?? 19) <= 21
+    ).length;
+    const lateCount = activeListings.filter((l) => (l.releaseHour ?? 19) > 21).length;
+
+    const windows = [
+      {
+        label: '17:00 – 19:00 (Early Drop)',
+        count: earlyCount,
+        pct: Math.round((earlyCount / totalBags) * 100),
+      },
+      {
+        label: '19:00 – 21:30 (Evening Peak)',
+        count: eveningCount,
+        pct: Math.round((eveningCount / totalBags) * 100),
+      },
+      {
+        label: '21:30 – 23:45 (Midnight & Late)',
+        count: lateCount,
+        pct: Math.round((lateCount / totalBags) * 100),
+      },
+    ];
+
+    const categoryTotals = new Map<string, { bags: number; rescued: number }>();
+    activeListings.forEach((l) => {
+      const current = categoryTotals.get(l.category) ?? { bags: 0, rescued: 0 };
+      categoryTotals.set(l.category, {
+        bags: current.bags + 1,
+        rescued: current.rescued + l.rescuedCount,
+      });
+    });
+
+    const categories = Array.from(categoryTotals.entries())
+      .map(([category, stats]) => ({
+        category,
+        bags: stats.bags,
+        rescued: stats.rescued,
+        pct: Math.round((stats.bags / totalBags) * 100),
+      }))
+      .sort((a, b) => b.bags - a.bags || b.rescued - a.rescued)
+      .slice(0, 4);
+
+    return { windows, categories };
+  }, [listings]);
+
   // Filtered 4.3.1 accounts
   const filteredAccounts = useMemo(() => {
     const q = accountSearch.trim().toLowerCase();
@@ -737,6 +788,71 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     )}
                   </section>
                 </div>
+
+                {/* Lightweight Aggregate Surplus Trends (Anonymous) */}
+                <section className="rounded-xl border border-[#E5E5E5] bg-white p-4 sm:p-5 dark:border-[#2A2D2A] dark:bg-[#161816]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E5] pb-3 dark:border-[#2A2D2A]">
+                    <div>
+                      <h2 className="font-display text-sm font-bold">
+                        Aggregate Surplus Trends
+                      </h2>
+                      <p className="text-xs text-[#6B6B6B] dark:text-[#A3A8A3]">
+                        Anonymous platform-wide peak release hours &amp; surplus category share
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-semibold text-[#006D37] dark:text-[#06C167]">
+                      Anonymized Ecosystem Summary
+                    </span>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
+                    <div className="space-y-3">
+                      <p className="text-xs font-semibold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                        Peak Surplus Release Windows
+                      </p>
+                      {surplusTrendInsights.windows.map((win) => (
+                        <div key={win.label} className="text-xs">
+                          <div className="mb-1 flex justify-between gap-2">
+                            <span className="text-[#4C4546] dark:text-[#C8CDC8]">{win.label}</span>
+                            <span className="font-mono font-semibold tabular-nums">
+                              {win.count} bags ({win.pct}%)
+                            </span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-[#F6F6F6] dark:bg-[#222522]">
+                            <div
+                              className="h-full rounded-full bg-[#06C167]"
+                              style={{ width: `${win.pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="space-y-3">
+                      <p className="text-xs font-semibold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                        Top Surplus Food Categories
+                      </p>
+                      {surplusTrendInsights.categories.map((cat) => (
+                        <div key={cat.category} className="text-xs">
+                          <div className="mb-1 flex justify-between gap-2">
+                            <span className="text-[#4C4546] dark:text-[#C8CDC8]">
+                              {cat.category}
+                            </span>
+                            <span className="font-mono font-semibold tabular-nums">
+                              {cat.bags} bags · {cat.rescued.toLocaleString()} rescued
+                            </span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-[#F6F6F6] dark:bg-[#222522]">
+                            <div
+                              className="h-full rounded-full bg-black dark:bg-white"
+                              style={{ width: `${cat.pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
               </>
             )}
 

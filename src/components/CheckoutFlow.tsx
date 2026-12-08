@@ -23,6 +23,7 @@ import {
 } from '../types/marketplace';
 import { formatRupiah } from '../data/mockMarketplace';
 import { QrCodeSvg } from './QrCodeSvg';
+import { BrandLogo } from './BrandLogo';
 
 interface CheckoutFlowProps {
   listing: FoodListing;
@@ -40,9 +41,7 @@ const EWALLET_PROVIDERS: {
   badgeColor: string;
 }[] = [
   { id: 'GoPay', label: 'GoPay', subtitle: 'Instant QRIS & GoPay balance', badgeColor: 'bg-[#00AED6] text-white' },
-  { id: 'OVO', label: 'OVO', subtitle: 'OVO Cash & Points supported', badgeColor: 'bg-[#4C3494] text-white' },
-  { id: 'DANA', label: 'DANA', subtitle: 'Direct DANA wallet checkout', badgeColor: 'bg-[#118EEA] text-white' },
-  { id: 'ShopeePay', label: 'ShopeePay', subtitle: 'Fast mobile confirmation', badgeColor: 'bg-[#EE4D2D] text-white' },
+  { id: 'ShopeePay', label: 'ShopeePay', subtitle: 'Instant QRIS & ShopeePay balance', badgeColor: 'bg-[#EE4D2D] text-white' },
 ];
 
 type PaidStep = 1 | 2 | 3 | 4 | 5;
@@ -735,11 +734,10 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                                 : 'border-[#E5E5E5] bg-white hover:bg-[#F6F6F6] dark:border-[#2E322E] dark:bg-[#1E211E] dark:hover:bg-[#272B27]'
                             }`}
                           >
-                            <span
-                              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[10px] font-bold ${provider.badgeColor}`}
-                            >
-                              {provider.label.slice(0, 2).toUpperCase()}
-                            </span>
+                            <BrandLogo
+                              brand={provider.id === 'GoPay' ? 'gopay' : 'shopeepay'}
+                              size="md"
+                            />
                             <div className="min-w-0">
                               <p className="truncate text-xs font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
                                 {provider.label}
@@ -884,9 +882,13 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                     {formatRupiah(totalAmount)} paid via {ewalletProvider}. Your bag is secured!
                   </p>
                   <div className="mt-5 w-full rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] p-4 text-left text-sm dark:border-[#2E322E] dark:bg-[#1E211E]">
-                    <div className="flex justify-between">
+                    <div className="flex items-center justify-between">
                       <span className="text-[#6B6B6B] dark:text-[#A3A8A3]">Payment Status</span>
-                      <span className="font-semibold text-[#006D37] dark:text-[#06C167]">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#006D37] dark:text-[#06C167]">
+                        <BrandLogo
+                          brand={ewalletProvider === 'GoPay' ? 'gopay' : 'shopeepay'}
+                          size="xs"
+                        />
                         Paid · {ewalletProvider}
                       </span>
                     </div>
@@ -980,12 +982,20 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                 <div className="flex justify-between gap-4 border-t border-[#E5E5E5] pt-2.5 dark:border-[#2E322E]">
                   <span className="text-[#6B6B6B] dark:text-[#A3A8A3]">Payment Status</span>
                   <span
-                    className={`font-semibold ${
+                    className={`inline-flex items-center gap-1.5 font-semibold ${
                       createdOrder.paymentStatus === 'Paid'
                         ? 'text-[#006D37] dark:text-[#06C167]'
                         : 'text-[#9A5B00] dark:text-[#FFB020]'
                     }`}
                   >
+                    {createdOrder.paymentMethod !== 'cod' && (
+                      <BrandLogo
+                        brand={
+                          createdOrder.ewalletProvider === 'GoPay' ? 'gopay' : 'shopeepay'
+                        }
+                        size="xs"
+                      />
+                    )}
                     {createdOrder.paymentMethod === 'cod'
                       ? 'Unpaid · Cash on Pickup'
                       : `Paid via ${createdOrder.ewalletProvider}`}

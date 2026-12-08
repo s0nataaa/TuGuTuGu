@@ -24,6 +24,7 @@ import { FoodListing, OrderRecord } from '../types/marketplace';
 import { formatRupiah } from '../data/mockMarketplace';
 import { QrCodeSvg } from './QrCodeSvg';
 import { ReportDraftInput, ReportIssueModal } from './ReportIssueModal';
+import { BrandLogo } from './BrandLogo';
 
 interface ConsumerOrdersProps {
   orders: OrderRecord[];
@@ -108,7 +109,14 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
       );
     }
     return (
-      <span className="rounded-full bg-[#06C167]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#006D37] dark:bg-[#06C167]/20 dark:text-[#06C167]">
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#06C167]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#006D37] dark:bg-[#06C167]/20 dark:text-[#06C167]">
+        {order.ewalletProvider && (
+          <BrandLogo
+            brand={order.ewalletProvider === 'GoPay' ? 'gopay' : 'shopeepay'}
+            size="xs"
+            className="h-3.5 w-3.5"
+          />
+        )}
         Paid {order.ewalletProvider ? `via ${order.ewalletProvider}` : ''}
       </span>
     );
@@ -562,7 +570,17 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
                   </div>
                   <div className="flex justify-between gap-3 pt-1">
                     <span className="text-[#6B6B6B] dark:text-[#A3A8A3]">Payment Method</span>
-                    <span className="font-medium text-[#1A1A1A] dark:text-[#F5F5F5]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#1A1A1A] dark:text-[#F5F5F5]">
+                      {detailOrder.type !== 'free' &&
+                        detailOrder.paymentMethod !== 'cod' &&
+                        detailOrder.ewalletProvider && (
+                          <BrandLogo
+                            brand={
+                              detailOrder.ewalletProvider === 'GoPay' ? 'gopay' : 'shopeepay'
+                            }
+                            size="xs"
+                          />
+                        )}
                       {detailOrder.type === 'free'
                         ? 'Community Free Share'
                         : detailOrder.paymentMethod === 'cod'

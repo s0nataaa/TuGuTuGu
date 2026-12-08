@@ -1,16 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
-  Award,
   Bell,
-  Check,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
   Compass,
   Copy,
-  Flame,
   Footprints,
   HeartHandshake,
   Layers,
@@ -22,8 +18,6 @@ import {
   Share2,
   SlidersHorizontal,
   Sparkles,
-  Stamp,
-  Trophy,
   Users,
   X,
 } from 'lucide-react';
@@ -36,9 +30,6 @@ import {
 } from '../types/marketplace';
 import {
   EXPLORE_AREAS,
-  EXPLORE_BADGES,
-  INITIAL_LEADERBOARD,
-  INITIAL_MISSIONS,
   INITIAL_WISHLIST_ALERTS,
   formatCompactRupiah,
   formatRupiah,
@@ -47,8 +38,6 @@ import {
 interface ConsumerExploreProps {
   listings: FoodListing[];
   orders: OrderRecord[];
-  collectedStamps: string[];
-  onCollectStamp: (merchantId: string) => void;
   onSelectListing: (listing: FoodListing) => void;
   onQuickAction: (listing: FoodListing) => void;
 }
@@ -62,7 +51,6 @@ interface MapCluster {
   pins: FoodListing[];
   minPrice: number;
   hasUrgent: boolean;
-  hasUnstamped: boolean;
   hasFree: boolean;
 }
 
@@ -365,14 +353,6 @@ const AREA_CAMERA_PRESETS: Record<string, { x: number; y: number; zoom: number }
   'area-menteng': { x: 64, y: 24, zoom: 1.45 },
 };
 
-// Feature flags untuk menyembunyikan gamifikasi berat tanpa menghapus data di mockMarketplace.ts
-const EXPLORE_FEATURE_FLAGS = {
-  showMissions: false,
-  showStreak: false,
-  showLeaderboard: false,
-  showAreaBadges: false,
-};
-
 function clamp(val: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, val));
 }
@@ -397,14 +377,11 @@ function isFreeListing(item: FoodListing): boolean {
 export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
   listings,
   orders,
-  collectedStamps,
-  onCollectStamp,
   onSelectListing,
   onQuickAction,
 }) => {
   const [mode, setMode] = useState<ExploreMode>('area');
   const [selectedAreaId, setSelectedAreaId] = useState<string>('all');
-  const [onlyUnstamped, setOnlyUnstamped] = useState<boolean>(false);
   const [onlyUrgent, setOnlyUrgent] = useState<boolean>(false);
 
   // Waktu terkini untuk perhitungan countdown "Segera habis" (< 60 menit)
@@ -483,8 +460,6 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
   }, [alerts]);
 
   // Modals & Toast
-  const [showPokestopHub, setShowPokestopHub] = useState(false);
-  const [pokestopTab, setPokestopTab] = useState<'stamps' | 'missions' | 'leaderboard'>('stamps');
   const [showImpactModal, setShowImpactModal] = useState(false);
   const [showAlertsModal, setShowAlertsModal] = useState(false);
   const [splitListing, setSplitListing] = useState<FoodListing | null>(null);
@@ -506,19 +481,11 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
       if (dietaryPrefs.halal && !item.halal) return false;
       if (dietaryPrefs.vegetarian && !item.vegetarian) return false;
       if (dietaryPrefs.nutFree && !item.nutFree) return false;
-      if (onlyUnstamped && collectedStamps.includes(item.merchantId)) return false;
       if (onlyUrgent && !isUrgentListing(item, nowMs)) return false;
 
       return true;
     });
-  }, [
-    listings,
-    dietaryPrefs,
-    onlyUnstamped,
-    onlyUrgent,
-    collectedStamps,
-    nowMs,
-  ]);
+  }, [listings, dietaryPrefs, onlyUrgent, nowMs]);
 
   // Daftar listing yang terlihat dalam viewport peta saat ini (sinkron saat geser/zoom peta)
   const viewportListings = useMemo(() => {
@@ -557,17 +524,6 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
     return Array.from(byMerchant.values());
   }, [filteredListings, nowMs]);
 
-  // Daftar seluruh merchant unik untuk buku koleksi stempel Toko
-  const allMerchantSpots = useMemo(() => {
-    const byMerchant = new Map<string, FoodListing>();
-    for (const item of listings) {
-      if (!byMerchant.has(item.merchantId)) {
-        byMerchant.set(item.merchantId, item);
-      }
-    }
-    return Array.from(byMerchant.values());
-  }, [listings]);
-
   // Clustering marker otomatis saat zoom out (zoom <= 1.0) untuk menjaga kerapian & performa
   const isClusteringActive = zoom <= 1.0;
 
@@ -583,7 +539,6 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
         pins: [pin],
         minPrice: pin.discountedPrice,
         hasUrgent: isUrgentListing(pin, nowMs),
-        hasUnstamped: !collectedStamps.includes(pin.merchantId),
         hasFree: isFreeListing(pin),
       }));
     }
@@ -606,7 +561,6 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
         target.y = target.pins.reduce((acc, p) => acc + p.coordinates.y, 0) / count;
         target.minPrice = Math.min(target.minPrice, pin.discountedPrice);
         target.hasUrgent = target.hasUrgent || isUrgentListing(pin, nowMs);
-        target.hasUnstamped = target.hasUnstamped || !collectedStamps.includes(pin.merchantId);
         target.hasFree = target.hasFree || isFreeListing(pin);
       } else {
         clusters.push({
@@ -616,14 +570,13 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
           pins: [pin],
           minPrice: pin.discountedPrice,
           hasUrgent: isUrgentListing(pin, nowMs),
-          hasUnstamped: !collectedStamps.includes(pin.merchantId),
           hasFree: isFreeListing(pin),
         });
       }
     }
 
     return clusters;
-  }, [isClusteringActive, mapPins, zoom, nowMs, collectedStamps]);
+  }, [isClusteringActive, mapPins, zoom, nowMs]);
 
   // Listing eksak yang sedang disorot oleh tap pin atau tap kartu bottom sheet
   const focusedListing = useMemo(() => {
@@ -854,7 +807,6 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
 
   const resetAllFilters = () => {
     setDietaryPrefs({ halal: false, vegetarian: false, nutFree: false });
-    setOnlyUnstamped(false);
     setOnlyUrgent(false);
     if (mode === 'area') {
       handleSelectArea('all');
@@ -929,9 +881,6 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
   const focusedMinutesLeft = focusedListing
     ? getMinutesLeft(focusedListing.expiresAtMs, nowMs)
     : 0;
-  const focusedStamped = focusedListing
-    ? collectedStamps.includes(focusedListing.merchantId)
-    : false;
   const focusedIsFree = focusedListing ? isFreeListing(focusedListing) : false;
 
   return (
@@ -955,20 +904,8 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
           </h1>
         </div>
 
-        {/* Quick Access Pills: Stempel + Impact + Alerts */}
+        {/* Quick Access Pills: Impact + Alerts */}
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowPokestopHub(true)}
-            aria-label="Koleksi Stempel Toko"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] px-3 text-xs font-semibold text-[#1A1A1A] hover:bg-[#EAE7E7] dark:border-[#2A2D2A] dark:bg-[#161816] dark:text-[#F5F5F5] dark:hover:bg-[#1E211E]"
-          >
-            <Stamp className="h-3.5 w-3.5 text-[#006D37] dark:text-[#06C167]" />
-            <span className="tabular-nums">
-              {collectedStamps.length}/{allMerchantSpots.length}
-            </span>
-          </button>
-
           <button
             type="button"
             onClick={() => setShowImpactModal(true)}
@@ -1134,18 +1071,6 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
 
         <button
           type="button"
-          onClick={() => setOnlyUnstamped((v) => !v)}
-          className={`min-h-[34px] shrink-0 rounded-full border px-3 text-xs font-semibold whitespace-nowrap transition-colors ${
-            onlyUnstamped
-              ? 'border-black bg-black text-white dark:border-white dark:bg-white dark:text-[#0D0E0D]'
-              : 'border-[#E5E5E5] bg-white text-[#1A1A1A] hover:bg-[#F6F6F6] dark:border-[#2A2D2A] dark:bg-[#161816] dark:text-[#F5F5F5] dark:hover:bg-[#1E211E]'
-          }`}
-        >
-          Belum Di-Stamp
-        </button>
-
-        <button
-          type="button"
           onClick={() => setOnlyUrgent((v) => !v)}
           className={`min-h-[34px] shrink-0 rounded-full border px-3 text-xs font-semibold whitespace-nowrap transition-colors ${
             onlyUrgent
@@ -1157,7 +1082,7 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
         </button>
       </div>
 
-      {/* MAIN INTERACTIVE POKESTOP MAP + DRAGGABLE VIEWPORT-SYNCED BOTTOM SHEET */}
+      {/* MAIN INTERACTIVE TOKO MAP + DRAGGABLE VIEWPORT-SYNCED BOTTOM SHEET */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* INTERACTIVE PANNABLE & ZOOMABLE TOKO VECTOR MAP */}
         <div
@@ -1419,7 +1344,6 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
             // 2. INDIVIDUAL TOKO PIN
             const pin = cluster.pins[0];
             const isSelected = focusedListing?.merchantId === pin.merchantId;
-            const isStamped = collectedStamps.includes(pin.merchantId);
             const isFree = isFreeListing(pin);
 
             return (
@@ -1442,13 +1366,7 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
                       : 'border-[#E5E5E5] bg-white text-[#1A1A1A] dark:border-[#343934] dark:bg-[#1E211E] dark:text-[#F5F5F5]'
                   }`}
                 >
-                  {isStamped ? (
-                    <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#06C167] text-[#00210D]">
-                      <Check className="h-2.5 w-2.5 stroke-[3]" />
-                    </span>
-                  ) : (
-                    <span className="h-2.5 w-2.5 rounded-full border-2 border-[#06C167] bg-white dark:bg-[#161816]" />
-                  )}
+                  <span className="h-2.5 w-2.5 rounded-full border-2 border-[#06C167] bg-white dark:bg-[#161816]" />
                   <span>{formatCompactRupiah(pin.discountedPrice)}</span>
                 </div>
               </button>
@@ -1496,7 +1414,7 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
             </div>
           </div>
 
-          {/* KARTU RINGKAS SAAT TAP PIN (Nama, Harga, Stok, Jam Ambil, Jarak Jalan Kaki, Reservasi & Check-in) */}
+          {/* KARTU RINGKAS SAAT TAP PIN (Nama, Harga, Stok, Jam Ambil, Jarak Jalan Kaki & Reservasi) */}
           {showPinCard && focusedListing && (
             <div className="absolute inset-x-3 bottom-3 z-40 rounded-2xl border border-[#E5E5E5] bg-white/98 p-3.5 shadow-xl backdrop-blur-md dark:border-[#2E322E] dark:bg-[#161816]/98">
               <div className="flex items-start justify-between gap-2">
@@ -1509,12 +1427,6 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
                       <span className="inline-flex items-center gap-0.5 rounded-full bg-[#FFF0ED] px-2 py-0.5 text-[10px] font-bold text-[#B42318] dark:bg-[#3A1B18] dark:text-[#FCA5A5]">
                         <AlertCircle className="h-3 w-3" />
                         Segera habis ({focusedMinutesLeft} mnt)
-                      </span>
-                    )}
-                    {focusedStamped && (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-[#06C167] px-2 py-0.5 text-[10px] font-bold text-[#00210D]">
-                        <CheckCircle2 className="h-3 w-3" />
-                        Stamped
                       </span>
                     )}
                   </div>
@@ -1592,7 +1504,7 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
                 </div>
               </div>
 
-              {/* Tombol Aksi: Rute, Check-in, Split, dan Reservasi / Klaim Gratis */}
+              {/* Tombol Aksi: Rute, Split, dan Reservasi / Klaim Gratis */}
               <div className="mt-2.5 flex items-center gap-2">
                 <button
                   type="button"
@@ -1605,23 +1517,6 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
                 >
                   <Route className="h-3.5 w-3.5" />
                   <span>Rute</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={focusedStamped}
-                  onClick={() => {
-                    onCollectStamp(focusedListing.merchantId);
-                    triggerToast(`Stempel ${focusedListing.merchantName} dikoleksi!`);
-                  }}
-                  className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-bold transition-colors ${
-                    focusedStamped
-                      ? 'border-[#06C167]/40 bg-[#06C167]/15 text-[#006D37] dark:text-[#06C167]'
-                      : 'border-[#E5E5E5] bg-[#F6F6F6] text-[#1A1A1A] hover:bg-[#EAE7E7] dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5] dark:hover:bg-[#272B27]'
-                  }`}
-                >
-                  <Stamp className="h-3.5 w-3.5" />
-                  <span>{focusedStamped ? 'Stamped' : 'Check-in'}</span>
                 </button>
 
                 <button
@@ -1776,7 +1671,6 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
                     const isFocused = focusedListing?.id === item.id;
                     const isFree = isFreeListing(item);
                     const isUrgent = isUrgentListing(item, nowMs);
-                    const isStamped = collectedStamps.includes(item.merchantId);
                     const walkMin = estimateWalkMinutes(item.distanceKm);
 
                     return (
@@ -1829,11 +1723,6 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
                                   Segera habis
                                 </span>
                               )}
-                              {isStamped && (
-                                <span className="rounded-full bg-[#06C167]/20 px-1.5 py-0.5 font-bold text-[#006D37] dark:text-[#06C167]">
-                                  Stamped
-                                </span>
-                              )}
                               {isFree && (
                                 <span className="rounded-full bg-[#06C167] px-1.5 py-0.5 font-bold text-[#00210D]">
                                   FREE
@@ -1869,19 +1758,6 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
                                 <Route className="h-3 w-3 text-[#006D37] dark:text-[#06C167]" />
                                 Rute
                               </button>
-                              {!isStamped && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onCollectStamp(item.merchantId);
-                                    triggerToast(`Stempel ${item.merchantName} dikoleksi!`);
-                                  }}
-                                  className="min-h-[34px] rounded-lg border border-[#E5E5E5] bg-white px-2.5 text-[11px] font-semibold text-[#1A1A1A] hover:bg-[#EAE7E7] dark:border-[#343934] dark:bg-[#161816] dark:text-[#F5F5F5] dark:hover:bg-[#272B27]"
-                                >
-                                  Check-in
-                                </button>
-                              )}
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -1908,317 +1784,6 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
           </div>
         </div>
       </div>
-
-      {/* ==================== MODAL 1: KOLEKSI STEMPEL TOKO (GAMIFIKASI BERAT DISEMBUNYIKAN VIA FEATURE FLAG) ==================== */}
-      {showPokestopHub && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
-          onClick={() => setShowPokestopHub(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Koleksi Stempel Toko"
-        >
-          <div
-            className="flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
-              <div className="h-1.5 w-10 rounded-full bg-[#DCD9D9] dark:bg-[#3A3E3A]" />
-            </div>
-
-            <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-3.5 dark:border-[#2A2D2A]">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#06C167] text-[#00210D]">
-                  <Stamp className="h-5 w-5" />
-                </div>
-                <div>
-                  <h2 className="font-display text-base font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
-                    Koleksi Stempel Toko
-                  </h2>
-                  <p className="text-xs text-[#6B6B6B] tabular-nums dark:text-[#A3A8A3]">
-                    {collectedStamps.length} dari {allMerchantSpots.length} toko telah di-stamp
-                  </p>
-                  {EXPLORE_FEATURE_FLAGS.showStreak && (
-                    <p className="flex items-center gap-1 text-xs text-[#6B6B6B] dark:text-[#A3A8A3]">
-                      <Flame className="h-3.5 w-3.5 text-[#FFB020]" />
-                      <span>Streak 4 hari berturut-turut</span>
-                    </p>
-                  )}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPokestopHub(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#6B6B6B] hover:bg-[#F6F6F6] dark:text-[#A3A8A3] dark:hover:bg-[#1E211E]"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {/* Tab Misi Mingguan & Leaderboard hanya tampil jika feature flag diaktifkan */}
-            {(EXPLORE_FEATURE_FLAGS.showMissions || EXPLORE_FEATURE_FLAGS.showLeaderboard) && (
-              <div className="grid grid-cols-3 gap-1 border-b border-[#E5E5E5] bg-[#F6F6F6] p-1.5 dark:border-[#2A2D2A] dark:bg-[#141614]">
-                {[
-                  { id: 'stamps', label: 'Stempel', enabled: true },
-                  {
-                    id: 'missions',
-                    label: 'Misi Mingguan',
-                    enabled: EXPLORE_FEATURE_FLAGS.showMissions,
-                  },
-                  {
-                    id: 'leaderboard',
-                    label: 'Leaderboard',
-                    enabled: EXPLORE_FEATURE_FLAGS.showLeaderboard,
-                  },
-                ]
-                  .filter((t) => t.enabled)
-                  .map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() =>
-                        setPokestopTab(t.id as 'stamps' | 'missions' | 'leaderboard')
-                      }
-                      className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors ${
-                        pokestopTab === t.id
-                          ? 'bg-black text-white dark:bg-white dark:text-[#0D0E0D]'
-                          : 'text-[#6B6B6B] dark:text-[#A3A8A3]'
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-              </div>
-            )}
-
-            <div className="flex-1 space-y-4 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-              {pokestopTab === 'stamps' && (
-                <>
-                  {/* Daftar Paspor Stempel Merchant */}
-                  <div className="space-y-2.5">
-                    {allMerchantSpots.map((spot) => {
-                      const stamped = collectedStamps.includes(spot.merchantId);
-                      return (
-                        <div
-                          key={spot.merchantId}
-                          className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${
-                            stamped
-                              ? 'border-[#06C167] bg-[#06C167]/10'
-                              : 'border-[#E5E5E5] bg-[#F6F6F6] dark:border-[#2E322E] dark:bg-[#1E211E]'
-                          }`}
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <span
-                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 ${
-                                stamped
-                                  ? 'border-[#06C167] bg-[#06C167] text-[#00210D]'
-                                  : 'border-[#06C167] bg-white text-[#006D37] dark:bg-[#161816] dark:text-[#06C167]'
-                              }`}
-                            >
-                              {stamped ? (
-                                <Check className="h-4 w-4 stroke-[3]" />
-                              ) : (
-                                <Stamp className="h-4 w-4" />
-                              )}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-[10px] font-bold text-[#006D37] dark:text-[#06C167]">
-                                {spot.merchantCategory}
-                              </p>
-                              <p className="truncate font-display text-sm font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
-                                {spot.merchantName}
-                              </p>
-                              <p className="truncate text-[11px] text-[#6B6B6B] dark:text-[#A3A8A3]">
-                                {spot.neighborhood} · {spot.pickupAddress}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const matched =
-                                  filteredListings.find((l) => l.merchantId === spot.merchantId) ??
-                                  spot;
-                                setShowPokestopHub(false);
-                                setMapCenter({ x: spot.coordinates.x, y: spot.coordinates.y });
-                                setZoom(1.45);
-                                setFocusedListingId(matched.id);
-                                setShowPinCard(true);
-                              }}
-                              className="min-h-[34px] rounded-lg border border-[#E5E5E5] bg-white px-2.5 text-[11px] font-semibold text-[#1A1A1A] hover:bg-[#EAE7E7] dark:border-[#343934] dark:bg-[#161816] dark:text-[#F5F5F5] dark:hover:bg-[#272B27]"
-                            >
-                              Peta
-                            </button>
-                            {!stamped && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onCollectStamp(spot.merchantId);
-                                  triggerToast(`Stempel ${spot.merchantName} dikoleksi!`);
-                                }}
-                                className="min-h-[34px] rounded-lg bg-black px-2.5 text-[11px] font-bold text-white dark:bg-white dark:text-[#0D0E0D]"
-                              >
-                                Check-in
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Badge per area disembunyikan via feature flag */}
-                  {EXPLORE_FEATURE_FLAGS.showAreaBadges && (
-                    <div>
-                      <h3 className="font-display text-sm font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
-                        Badge Area (
-                        {
-                          EXPLORE_BADGES.filter((b) =>
-                            b.requiredMerchantIds.every((id) => collectedStamps.includes(id))
-                          ).length
-                        }
-                        /{EXPLORE_BADGES.length} terbuka)
-                      </h3>
-                      <div className="mt-2.5 space-y-2.5">
-                        {EXPLORE_BADGES.map((badge) => {
-                          const count = badge.requiredMerchantIds.filter((id) =>
-                            collectedStamps.includes(id)
-                          ).length;
-                          const target = badge.requiredMerchantIds.length;
-                          const unlocked = count >= target;
-                          const pct = Math.min(100, Math.round((count / target) * 100));
-
-                          return (
-                            <div
-                              key={badge.id}
-                              className={`rounded-xl border p-3.5 ${
-                                unlocked
-                                  ? 'border-[#06C167] bg-[#06C167]/10'
-                                  : 'border-[#E5E5E5] bg-[#F6F6F6] dark:border-[#2E322E] dark:bg-[#1E211E]'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-2">
-                                  <Award
-                                    className={`h-5 w-5 shrink-0 ${
-                                      unlocked
-                                        ? 'text-[#006D37] dark:text-[#06C167]'
-                                        : 'text-[#6B6B6B] dark:text-[#A3A8A3]'
-                                    }`}
-                                  />
-                                  <div>
-                                    <p className="font-display text-sm font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
-                                      {badge.title}
-                                    </p>
-                                    <p className="text-[11px] text-[#6B6B6B] dark:text-[#A3A8A3]">
-                                      {badge.description}
-                                    </p>
-                                  </div>
-                                </div>
-                                <span className="shrink-0 font-mono text-xs font-bold text-[#1A1A1A] tabular-nums dark:text-[#F5F5F5]">
-                                  {count}/{target}
-                                </span>
-                              </div>
-                              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-                                <div
-                                  className="h-full rounded-full bg-[#06C167] transition-all"
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-
-              {EXPLORE_FEATURE_FLAGS.showMissions && pokestopTab === 'missions' && (
-                <div className="space-y-3">
-                  {INITIAL_MISSIONS.map((mis) => {
-                    const pct = Math.min(100, Math.round((mis.progress / mis.target) * 100));
-                    const done = mis.progress >= mis.target;
-                    return (
-                      <div
-                        key={mis.id}
-                        className="rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] p-3.5 dark:border-[#2E322E] dark:bg-[#1E211E]"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <p className="font-display text-sm font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
-                              {mis.title}
-                            </p>
-                            <p className="mt-0.5 text-xs font-semibold text-[#006D37] dark:text-[#06C167]">
-                              Hadiah: {mis.rewardLabel}
-                            </p>
-                          </div>
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
-                              done
-                                ? 'bg-[#06C167] text-[#00210D]'
-                                : 'bg-white text-[#1A1A1A] dark:bg-[#161816] dark:text-[#F5F5F5]'
-                            }`}
-                          >
-                            {mis.progress}/{mis.target}
-                          </span>
-                        </div>
-                        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-                          <div
-                            className="h-full rounded-full bg-[#06C167]"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {EXPLORE_FEATURE_FLAGS.showLeaderboard && pokestopTab === 'leaderboard' && (
-                <div className="space-y-2">
-                  {INITIAL_LEADERBOARD.map((entry, idx) => (
-                    <div
-                      key={entry.id}
-                      className={`flex items-center justify-between rounded-xl border p-3.5 ${
-                        entry.isMe
-                          ? 'border-[#06C167] bg-[#06C167]/10'
-                          : 'border-[#E5E5E5] bg-white dark:border-[#2E322E] dark:bg-[#1E211E]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span
-                          className={`flex h-7 w-7 items-center justify-center rounded-full font-display text-xs font-bold ${
-                            idx === 0
-                              ? 'bg-[#FFB020] text-[#1A1A1A]'
-                              : 'bg-[#F6F6F6] text-[#1A1A1A] dark:bg-[#161816] dark:text-[#F5F5F5]'
-                          }`}
-                        >
-                          #{idx + 1}
-                        </span>
-                        <div>
-                          <p className="font-display text-sm font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
-                            {entry.name}
-                          </p>
-                          <p className="text-[11px] text-[#6B6B6B] dark:text-[#A3A8A3]">
-                            {entry.area} · {entry.bagsRescued} bag
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1 font-display text-sm font-bold text-[#006D37] tabular-nums dark:text-[#06C167]">
-                        <Trophy className="h-4 w-4" />
-                        {entry.kgSaved.toFixed(1)} kg
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ==================== MODAL 2: IMPACT TRACKER + SHARE CARD ==================== */}
       {showImpactModal && (

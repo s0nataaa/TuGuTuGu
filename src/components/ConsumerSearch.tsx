@@ -23,6 +23,18 @@ const CATEGORY_TABS: (FoodCategory | 'All')[] = [
 
 type SortOption = 'recommended' | 'nearest' | 'lowest_price' | 'biggest_discount';
 
+const POPULAR_KEYWORDS = [
+  'Croissant',
+  'Sushi',
+  'Matcha',
+  'Kopi',
+  'Salad',
+  'Nasi',
+  'Brownies',
+  'Boba',
+  'Dimsum',
+];
+
 export const ConsumerSearch: React.FC<ConsumerSearchProps> = ({
   listings,
   initialQuery,
@@ -34,6 +46,9 @@ export const ConsumerSearch: React.FC<ConsumerSearchProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<FoodCategory | 'All'>(initialCategory);
   const [freeOnly, setFreeOnly] = useState(false);
   const [midnightOnly, setMidnightOnly] = useState(false);
+  const [halalOnly, setHalalOnly] = useState(false);
+  const [vegetarianOnly, setVegetarianOnly] = useState(false);
+  const [nutFreeOnly, setNutFreeOnly] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('recommended');
 
   const filtered = useMemo(() => {
@@ -42,8 +57,11 @@ export const ConsumerSearch: React.FC<ConsumerSearchProps> = ({
       if (selectedCategory !== 'All' && item.category !== selectedCategory) return false;
       if (freeOnly && !(item.discountedPrice <= 0 || item.discountPercent >= 100)) return false;
       if (midnightOnly && !item.isMidnightDeal) return false;
+      if (halalOnly && !item.halal) return false;
+      if (vegetarianOnly && !item.vegetarian) return false;
+      if (nutFreeOnly && !item.nutFree) return false;
       if (q) {
-        const hay = `${item.title} ${item.merchantName} ${item.category} ${item.neighborhood} ${item.dietaryTags.join(' ')}`.toLowerCase();
+        const hay = `${item.title} ${item.merchantName} ${item.merchantCategory} ${item.category} ${item.neighborhood} ${item.description} ${item.whatsInside.join(' ')} ${item.dietaryTags.join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -60,13 +78,26 @@ export const ConsumerSearch: React.FC<ConsumerSearchProps> = ({
       }
       return b.rating - a.rating;
     });
-  }, [listings, query, selectedCategory, freeOnly, midnightOnly, sortBy]);
+  }, [
+    listings,
+    query,
+    selectedCategory,
+    freeOnly,
+    midnightOnly,
+    halalOnly,
+    vegetarianOnly,
+    nutFreeOnly,
+    sortBy,
+  ]);
 
   const clearFilters = () => {
     setQuery('');
     setSelectedCategory('All');
     setFreeOnly(false);
     setMidnightOnly(false);
+    setHalalOnly(false);
+    setVegetarianOnly(false);
+    setNutFreeOnly(false);
     setSortBy('recommended');
   };
 
@@ -77,30 +108,56 @@ export const ConsumerSearch: React.FC<ConsumerSearchProps> = ({
           Search Surplus Bags
         </h1>
         <p className="mt-0.5 text-sm text-[#6B6B6B] dark:text-[#A3A8A3]">
-          Filter by category, free claims, or late-night pickup windows
+          Filter by category, popular keywords, or dietary preferences
         </p>
       </div>
 
       {/* Search Input */}
-      <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-[#6B6B6B] dark:text-[#A3A8A3]" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search bakery, sushi, matcha, or store name..."
-          className="h-12 w-full rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] pr-11 pl-11 text-sm text-[#1A1A1A] placeholder:text-[#6B6B6B] focus:border-black focus:bg-white focus:outline-none dark:border-[#2A2D2A] dark:bg-[#161816] dark:text-[#F5F5F5] dark:placeholder:text-[#787F78] dark:focus:border-[#06C167] dark:focus:bg-[#1B1E1B]"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            aria-label="Clear search"
-            className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-[#6B6B6B] hover:bg-[#EAE7E7] hover:text-black dark:text-[#A3A8A3] dark:hover:bg-[#272B27] dark:hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
+      <div className="space-y-2.5">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-[#6B6B6B] dark:text-[#A3A8A3]" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search croissant, sushi, matcha, kopi, salad, or store name..."
+            className="h-12 w-full rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] pr-11 pl-11 text-sm text-[#1A1A1A] placeholder:text-[#6B6B6B] focus:border-black focus:bg-white focus:outline-none dark:border-[#2A2D2A] dark:bg-[#161816] dark:text-[#F5F5F5] dark:placeholder:text-[#787F78] dark:focus:border-[#06C167] dark:focus:bg-[#1B1E1B]"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-[#6B6B6B] hover:bg-[#EAE7E7] hover:text-black dark:text-[#A3A8A3] dark:hover:bg-[#272B27] dark:hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Popular Keywords */}
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <span className="shrink-0 text-xs font-medium text-[#6B6B6B] dark:text-[#A3A8A3]">
+            Populer:
+          </span>
+          {POPULAR_KEYWORDS.map((kw) => {
+            const active = query.trim().toLowerCase() === kw.toLowerCase();
+            return (
+              <button
+                key={kw}
+                type="button"
+                onClick={() => setQuery(active ? '' : kw)}
+                className={`min-h-[30px] shrink-0 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+                  active
+                    ? 'border-black bg-black text-white dark:border-[#06C167] dark:bg-[#06C167] dark:text-[#00210D]'
+                    : 'border-[#E5E5E5] bg-white text-[#4C4546] hover:bg-[#F6F6F6] dark:border-[#2A2D2A] dark:bg-[#161816] dark:text-[#C8CDC8] dark:hover:bg-[#1E211E]'
+                }`}
+              >
+                {kw}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Category Filter Tabs */}
@@ -124,7 +181,7 @@ export const ConsumerSearch: React.FC<ConsumerSearchProps> = ({
         })}
       </div>
 
-      {/* Quick Filters & Sort */}
+      {/* Quick Filters (Deals + Dietary Preferences) & Sort */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5E5] pb-4 dark:border-[#2A2D2A]">
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -148,6 +205,39 @@ export const ConsumerSearch: React.FC<ConsumerSearchProps> = ({
             }`}
           >
             Midnight Deals
+          </button>
+          <button
+            type="button"
+            onClick={() => setHalalOnly((v) => !v)}
+            className={`min-h-[36px] rounded-lg border px-3 text-xs font-semibold transition-colors ${
+              halalOnly
+                ? 'border-[#06C167] bg-[#06C167] text-[#00210D]'
+                : 'border-[#E5E5E5] bg-white text-[#1A1A1A] hover:bg-[#F6F6F6] dark:border-[#2A2D2A] dark:bg-[#161816] dark:text-[#F5F5F5] dark:hover:bg-[#1E211E]'
+            }`}
+          >
+            {halalOnly ? '✓ ' : ''}Halal
+          </button>
+          <button
+            type="button"
+            onClick={() => setVegetarianOnly((v) => !v)}
+            className={`min-h-[36px] rounded-lg border px-3 text-xs font-semibold transition-colors ${
+              vegetarianOnly
+                ? 'border-[#06C167] bg-[#06C167] text-[#00210D]'
+                : 'border-[#E5E5E5] bg-white text-[#1A1A1A] hover:bg-[#F6F6F6] dark:border-[#2A2D2A] dark:bg-[#161816] dark:text-[#F5F5F5] dark:hover:bg-[#1E211E]'
+            }`}
+          >
+            {vegetarianOnly ? '✓ ' : ''}Vegetarian
+          </button>
+          <button
+            type="button"
+            onClick={() => setNutFreeOnly((v) => !v)}
+            className={`min-h-[36px] rounded-lg border px-3 text-xs font-semibold transition-colors ${
+              nutFreeOnly
+                ? 'border-[#06C167] bg-[#06C167] text-[#00210D]'
+                : 'border-[#E5E5E5] bg-white text-[#1A1A1A] hover:bg-[#F6F6F6] dark:border-[#2A2D2A] dark:bg-[#161816] dark:text-[#F5F5F5] dark:hover:bg-[#1E211E]'
+            }`}
+          >
+            {nutFreeOnly ? '✓ ' : ''}Bebas Kacang
           </button>
         </div>
 

@@ -31,6 +31,7 @@ import {
   OrderRecord,
 } from '../types/marketplace';
 import { DEMO_MERCHANT, formatRupiah } from '../data/mockMarketplace';
+import { BrandLogo } from './BrandLogo';
 
 interface MerchantPortalProps {
   mode: 'login' | 'register' | 'dashboard';
@@ -205,6 +206,22 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       ewalletPct: Math.round((ewalletCount / total) * 100),
       codPct: Math.round((codCount / total) * 100),
       freePct: Math.round((freeCount / total) * 100),
+    };
+  }, [activeNonCancelledOrders]);
+
+  const settlementStats = useMemo(() => {
+    const paidOrders = activeNonCancelledOrders.filter((o) => o.type === 'paid');
+    const freeOrdersCount = activeNonCancelledOrders.filter((o) => o.type === 'free').length;
+    const grossPaidSales = paidOrders.reduce((acc, o) => acc + o.totalAmount, 0);
+    const commissionRate = 0.12;
+    const platformCommission = Math.round(grossPaidSales * commissionRate);
+    const netMerchantSettlement = Math.max(0, grossPaidSales - platformCommission);
+    return {
+      grossPaidSales,
+      commissionRatePct: 12,
+      platformCommission,
+      netMerchantSettlement,
+      freeOrdersCount,
     };
   }, [activeNonCancelledOrders]);
 
@@ -1130,7 +1147,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <div className="mt-4 space-y-3 text-xs">
                 {[
                   {
-                    label: 'E-Wallet (GoPay, OVO, DANA, ShopeePay)',
+                    label: 'E-Wallet (GoPay & ShopeePay)',
                     count: paymentBreakdown.ewalletCount,
                     pct: paymentBreakdown.ewalletPct,
                     color: 'bg-[#06C167]',
@@ -1150,7 +1167,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 ].map((bar) => (
                   <div key={bar.label}>
                     <div className="mb-1 flex justify-between font-medium">
-                      <span className="text-[#1A1A1A] dark:text-[#F5F5F5]">{bar.label}</span>
+                      <span className="inline-flex items-center gap-1.5 text-[#1A1A1A] dark:text-[#F5F5F5]">
+                        {bar.label.includes('GoPay') && (
+                          <>
+                            <BrandLogo brand="gopay" size="xs" />
+                            <BrandLogo brand="shopeepay" size="xs" />
+                          </>
+                        )}
+                        {bar.label}
+                      </span>
                       <span className="text-[#6B6B6B] tabular-nums dark:text-[#A3A8A3]">
                         {bar.count} order ({bar.pct}%)
                       </span>
@@ -1190,6 +1215,63 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     </span>
                   </div>
                 ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Commission & Net Settlement Breakdown (2.7.3) */}
+          <div className="rounded-2xl border border-[#E5E5E5] bg-white p-5 dark:border-[#2A2D2A] dark:bg-[#161816]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E5] pb-3 dark:border-[#2A2D2A]">
+              <div>
+                <h3 className="font-display text-sm font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                  Commission &amp; Net Settlement
+                </h3>
+                <p className="text-xs text-[#6B6B6B] dark:text-[#A3A8A3]">
+                  Komisi platform {settlementStats.commissionRatePct}% untuk surplus berbayar · 0% untuk Free Community Share
+                </p>
+              </div>
+              <span className="rounded-md bg-[#F6F6F6] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#1A1A1A] dark:bg-[#1E211E] dark:text-[#F5F5F5]">
+                Payout: {storeSettings.payoutChannel}
+              </span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] p-3.5 dark:border-[#2E322E] dark:bg-[#1E211E]">
+                <p className="text-[11px] font-medium text-[#6B6B6B] dark:text-[#A3A8A3]">
+                  Gross Paid Sales
+                </p>
+                <p className="mt-1 font-display text-lg font-bold text-[#1A1A1A] tabular-nums dark:text-[#F5F5F5]">
+                  {formatRupiah(settlementStats.grossPaidSales)}
+                </p>
+                <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#6B6B6B] dark:text-[#A3A8A3]">
+                  <BrandLogo brand="gopay" size="xs" className="h-3.5 w-3.5" />
+                  <BrandLogo brand="shopeepay" size="xs" className="h-3.5 w-3.5" />
+                  <span>GoPay, ShopeePay &amp; COD</span>
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] p-3.5 dark:border-[#2E322E] dark:bg-[#1E211E]">
+                <p className="text-[11px] font-medium text-[#6B6B6B] dark:text-[#A3A8A3]">
+                  Platform Commission ({settlementStats.commissionRatePct}%)
+                </p>
+                <p className="mt-1 font-display text-lg font-bold text-[#9A5B00] tabular-nums dark:text-[#FFB020]">
+                  -{formatRupiah(settlementStats.platformCommission)}
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#6B6B6B] tabular-nums dark:text-[#A3A8A3]">
+                  {settlementStats.freeOrdersCount} free bag bebas komisi
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#06C167]/40 bg-[#06C167]/10 p-3.5 dark:bg-[#06C167]/15">
+                <p className="text-[11px] font-medium text-[#006D37] dark:text-[#06C167]">
+                  Net Merchant Settlement
+                </p>
+                <p className="mt-1 font-display text-lg font-bold text-[#006D37] tabular-nums dark:text-[#06C167]">
+                  {formatRupiah(settlementStats.netMerchantSettlement)}
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#4C4546] dark:text-[#C8CDC8]">
+                  Siap cair ke {storeSettings.payoutChannel}
+                </p>
               </div>
             </div>
           </div>
@@ -1356,7 +1438,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
-                  {['Bank BCA', 'Bank Mandiri', 'GoPay Merchant', 'OVO Bisnis'].map((ch) => (
+                  {['Bank BCA', 'Bank Mandiri', 'GoPay Merchant', 'ShopeePay Merchant'].map((ch) => (
                     <button
                       key={ch}
                       type="button"
@@ -1364,13 +1446,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         setStoreSettings((s) => ({ ...s, payoutChannel: ch }));
                         showToast(`Tujuan pencairan diubah ke ${ch}`);
                       }}
-                      className={`min-h-[38px] rounded-lg border px-3 text-xs font-semibold ${
+                      className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold ${
                         storeSettings.payoutChannel === ch
                           ? 'border-black bg-black text-white dark:border-white dark:bg-white dark:text-[#0D0E0D]'
                           : 'border-[#E5E5E5] bg-white text-[#1A1A1A] hover:bg-[#F6F6F6] dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5] dark:hover:bg-[#272B27]'
                       }`}
                     >
-                      {ch}
+                      {ch === 'GoPay Merchant' && <BrandLogo brand="gopay" size="xs" />}
+                      {ch === 'ShopeePay Merchant' && <BrandLogo brand="shopeepay" size="xs" />}
+                      <span>{ch}</span>
                     </button>
                   ))}
                 </div>
