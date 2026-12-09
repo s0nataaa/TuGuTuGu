@@ -4,6 +4,7 @@ import {
   ExploreBadge,
   ExploreMission,
   ExploreRoutePreset,
+  FoodCategory,
   FoodListing,
   HeatmapZone,
   LeaderboardEntry,
@@ -12,6 +13,10 @@ import {
   MerchantAccount,
   NotificationItem,
   OrderRecord,
+  VipMembershipState,
+  VipPlanOption,
+  VipTier,
+  VipVoucher,
   WishlistAlert,
 } from '../types/marketplace';
 
@@ -93,6 +98,10 @@ export const INITIAL_LISTINGS: FoodListing[] = [
     isPromoted: true,
     promotionTier: 'spotlight',
     promotionOrder: 1,
+    adCpcBid: 1000,
+    adDailyBudget: 20000,
+    adDailySpent: 4000,
+    adClicksCount: 4,
   },
   {
     id: 'bag-02',
@@ -1472,3 +1481,225 @@ export const INITIAL_CUSTOMER_REPORTS: CustomerReport[] = [
     resolvedAt: '2 days ago',
   },
 ];
+
+// ==================== TUGUTUGU VIP PLANS & VOUCHERS ====================
+export const DEFAULT_VIP_MEMBERSHIP: VipMembershipState = {
+  isActive: false,
+  tier: 'regular',
+  planId: 'reg-1m',
+  planLabel: 'Belum Berlangganan',
+  pricePaid: 0,
+  paymentProvider: 'GoPay',
+  activatedAtLabel: '-',
+  expiresLabel: '-',
+  autoRenew: false,
+};
+
+export const VIP_PLANS: VipPlanOption[] = [
+  {
+    id: 'reg-1m',
+    tier: 'regular',
+    name: 'TuGuTuGu VIP Reguler',
+    durationLabel: '1 Bulan',
+    durationMonths: 1,
+    price: 14900,
+    monthlyEquivalentLabel: 'Rp 14.900 / bln',
+    highlights: [
+      'Voucher Diskon Harian 20% + Voucher Diskon Besar',
+      'Promo Tebus Murah Rp 1 di mitra Bakery & Coffee',
+      'Akses VIP Day setiap tgl 15 & CS Prioritas 24/7',
+    ],
+  },
+  {
+    id: 'reg-3m',
+    tier: 'regular',
+    name: 'TuGuTuGu VIP Reguler',
+    durationLabel: '3 Bulan',
+    durationMonths: 3,
+    price: 28900,
+    monthlyEquivalentLabel: 'Rp 9.633 / bln',
+    promoLabel: 'Hemat 35%',
+    highlights: [
+      'Semua benefit VIP Reguler selama 3 bulan penuh',
+      'Perpanjangan kuota voucher bulanan otomatis',
+      'Bebas biaya layanan pickup & CS Prioritas 24/7',
+    ],
+  },
+  {
+    id: 'reg-6m',
+    tier: 'regular',
+    name: 'TuGuTuGu VIP Reguler',
+    durationLabel: '6 Bulan',
+    durationMonths: 6,
+    price: 29900,
+    monthlyEquivalentLabel: 'Rp 4.983 / bln',
+    promoLabel: 'Promo Member Baru',
+    highlights: [
+      'Paket paling hemat setara < Rp 5rb per bulan',
+      'Lengkap: Diskon 20%, Diskon Besar & Tebus Rp 1',
+      'Akses TuGuTuGu VIP Day tanggal 15 (Diskon 50%)',
+    ],
+  },
+  {
+    id: 'plus-6m',
+    tier: 'plus',
+    name: 'TuGuTuGu VIP+ (Plus)',
+    durationLabel: '6 Bulan',
+    durationMonths: 6,
+    price: 240000,
+    monthlyEquivalentLabel: 'Rp 40.000 / bln',
+    promoLabel: 'VIP+ Lifestyle',
+    highlights: [
+      'Seluruh benefit VIP Reguler + Voucher Ekstra Rp 30rb',
+      'Tebus Murah Rp 1 berlaku di semua kategori merchant',
+      'Bonus akses partner hiburan digital & CS Prioritas 24/7',
+    ],
+  },
+];
+
+export const INITIAL_VIP_VOUCHERS: VipVoucher[] = [
+  {
+    id: 'vip-tebus-1',
+    code: 'VIPTEBUS1',
+    title: 'Tebus Murah Rp 1 Pickup',
+    subtitle: 'Tebus 1 Surprise Bag Bakery, Kopi/Minuman, atau Deli jadi Rp 1 saat pickup',
+    discountType: 'tebus_rp1',
+    discountValue: 1,
+    minSpend: 0,
+    requiredTier: 'regular',
+    applicableCategories: ['Bakery', 'Drinks', 'Snacks & Deli'],
+    tag: 'Tebus Rp 1',
+    validityLabel: 'Berlaku bulanan · 1 item/transaksi',
+    used: false,
+  },
+  {
+    id: 'vip-daily-20',
+    code: 'VIP20DAILY',
+    title: 'Diskon Ekstra VIP 20%',
+    subtitle: 'Potongan 20% maks. Rp 15.000 di atas harga surplus semua kategori',
+    discountType: 'percent',
+    discountValue: 20,
+    maxDiscount: 15000,
+    minSpend: 20000,
+    requiredTier: 'regular',
+    tag: 'Diskon Berkala',
+    validityLabel: 'Semua kategori · Min. Rp 20rb',
+    used: false,
+  },
+  {
+    id: 'vip-day-15',
+    code: 'VIPDAY50',
+    title: 'VIP Day Tgl 15 · Diskon 50%',
+    subtitle: 'Promo spesial tanggal 15 potongan ekstra 50% s/d Rp 15.000',
+    discountType: 'percent',
+    discountValue: 50,
+    maxDiscount: 15000,
+    minSpend: 15000,
+    requiredTier: 'regular',
+    tag: 'VIP Day Tgl 15',
+    validityLabel: 'Spesial tgl 15 · Min. Rp 15rb',
+    used: false,
+  },
+  {
+    id: 'vip-big-25',
+    code: 'VIPBESAR25',
+    title: 'Voucher Diskon Besar Rp 25rb',
+    subtitle: 'Potongan langsung Rp 25.000 untuk bundle keluarga & pesanan bernilai tinggi',
+    discountType: 'fixed',
+    discountValue: 25000,
+    minSpend: 50000,
+    requiredTier: 'regular',
+    tag: 'Diskon Besar',
+    validityLabel: 'Semua kategori · Min. Rp 50rb',
+    used: false,
+  },
+  {
+    id: 'vip-plus-tebus',
+    code: 'VIPPLUSTEBUS1',
+    title: 'VIP+ Tebus Rp 1 Semua Kategori',
+    subtitle: 'Eksklusif VIP+: tebus bag Meals, Desserts, Bakery, atau Groceries jadi Rp 1',
+    discountType: 'tebus_rp1',
+    discountValue: 1,
+    minSpend: 0,
+    requiredTier: 'plus',
+    tag: 'VIP+ Ekstra',
+    validityLabel: 'Khusus member VIP+ · Semua kategori',
+    used: false,
+  },
+  {
+    id: 'vip-plus-30',
+    code: 'VIPPLUS30',
+    title: 'VIP+ Potongan Ekstra Rp 30rb',
+    subtitle: 'Voucher eksklusif member VIP+ potongan langsung Rp 30.000',
+    discountType: 'fixed',
+    discountValue: 30000,
+    minSpend: 45000,
+    requiredTier: 'plus',
+    tag: 'VIP+ Ekstra',
+    validityLabel: 'Khusus member VIP+ · Min. Rp 45rb',
+    used: false,
+  },
+];
+
+export interface VipVoucherEvalResult {
+  eligible: boolean;
+  reason?: string;
+  discountAmount: number;
+}
+
+export function evaluateVipVoucher(
+  voucher: VipVoucher,
+  params: {
+    isVipActive: boolean;
+    vipTier: VipTier;
+    subtotalBeforeVip: number;
+    unitDiscountedPrice: number;
+    listingCategory: FoodCategory;
+  }
+): VipVoucherEvalResult {
+  const { isVipActive, vipTier, subtotalBeforeVip, unitDiscountedPrice, listingCategory } = params;
+
+  if (!isVipActive) {
+    return { eligible: false, reason: 'Aktifkan TuGuTuGu VIP dulu', discountAmount: 0 };
+  }
+  if (voucher.used) {
+    return { eligible: false, reason: 'Voucher sudah terpakai', discountAmount: 0 };
+  }
+  if (voucher.requiredTier === 'plus' && vipTier !== 'plus') {
+    return { eligible: false, reason: 'Khusus paket VIP+ (Plus)', discountAmount: 0 };
+  }
+  if (
+    voucher.applicableCategories &&
+    voucher.applicableCategories.length > 0 &&
+    !voucher.applicableCategories.includes(listingCategory)
+  ) {
+    return {
+      eligible: false,
+      reason: `Berlaku untuk ${voucher.applicableCategories.join(', ')}`,
+      discountAmount: 0,
+    };
+  }
+  if (subtotalBeforeVip < voucher.minSpend) {
+    return {
+      eligible: false,
+      reason: `Min. belanja ${formatRupiah(voucher.minSpend)}`,
+      discountAmount: 0,
+    };
+  }
+
+  let discountAmount = 0;
+  if (voucher.discountType === 'tebus_rp1') {
+    discountAmount = Math.max(0, unitDiscountedPrice - 1);
+  } else if (voucher.discountType === 'percent') {
+    const raw = Math.floor((subtotalBeforeVip * voucher.discountValue) / 100);
+    const capped = voucher.maxDiscount ? Math.min(raw, voucher.maxDiscount) : raw;
+    discountAmount = Math.min(capped, Math.max(0, subtotalBeforeVip - 1));
+  } else {
+    discountAmount = Math.min(voucher.discountValue, Math.max(0, subtotalBeforeVip - 1));
+  }
+
+  return {
+    eligible: discountAmount > 0,
+    discountAmount,
+  };
+}

@@ -548,12 +548,24 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
                   </div>
                   <div className="flex justify-between gap-3">
                     <span className="text-[#006D37] dark:text-[#06C167]">
-                      TuGuTuGu Rescue Discount
+                      TuGuTuGu Rescue Savings
                     </span>
                     <span className="font-semibold text-[#006D37] tabular-nums dark:text-[#06C167]">
                       -{formatRupiah(detailOrder.totalSavings)}
                     </span>
                   </div>
+                  {detailOrder.appliedVipVoucherCode &&
+                    detailOrder.vipDiscountAmount !== undefined &&
+                    detailOrder.vipDiscountAmount > 0 && (
+                      <div className="flex justify-between gap-3">
+                        <span className="text-[#006D37] dark:text-[#06C167]">
+                          Voucher VIP ({detailOrder.appliedVipVoucherCode})
+                        </span>
+                        <span className="font-semibold text-[#006D37] tabular-nums dark:text-[#06C167]">
+                          -{formatRupiah(detailOrder.vipDiscountAmount)}
+                        </span>
+                      </div>
+                    )}
                   <div className="flex justify-between gap-3 border-t border-[#E5E5E5] pt-2 dark:border-[#2E322E]">
                     <span className="font-semibold text-[#1A1A1A] dark:text-[#F5F5F5]">
                       {detailOrder.type === 'free'

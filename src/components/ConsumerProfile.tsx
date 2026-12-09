@@ -8,6 +8,7 @@ import {
   CreditCard,
   Database,
   Globe,
+  Headphones,
   HelpCircle,
   Info,
   Leaf,
@@ -26,6 +27,7 @@ import {
   Star,
   Store,
   Sun,
+  Ticket,
   Trash2,
   UserCheck,
   X,
@@ -35,6 +37,8 @@ import {
   EWalletProvider,
   LocationOption,
   OrderRecord,
+  VipMembershipState,
+  VipVoucher,
   WishlistAlert,
 } from '../types/marketplace';
 import {
@@ -44,6 +48,7 @@ import {
 } from '../data/mockMarketplace';
 import { ShareImpactModal } from './ShareImpactModal';
 import { BrandLogo } from './BrandLogo';
+import { VipLogo } from './VipLogo';
 
 export interface CustomerProfileData {
   name: string;
@@ -59,6 +64,9 @@ interface ConsumerProfileProps {
   defaultWallet: EWalletProvider;
   onSelectDefaultWallet: (wallet: EWalletProvider) => void;
   orders: OrderRecord[];
+  vipMembership: VipMembershipState;
+  vipVouchers: VipVoucher[];
+  onOpenVipHub: (tab?: 'packages' | 'vouchers') => void;
   onOpenMerchantLogin: () => void;
   onOpenMerchantRegister: () => void;
   onNavigateOrders: () => void;
@@ -154,6 +162,9 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
   defaultWallet,
   onSelectDefaultWallet,
   orders,
+  vipMembership,
+  vipVouchers,
+  onOpenVipHub,
   onOpenMerchantLogin,
   onOpenMerchantRegister,
   onNavigateOrders,
@@ -451,6 +462,68 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
           View My Orders ({orders.length})
         </button>
       </section>
+
+      {/* TuGuTuGu VIP Membership Status Card */}
+      {(() => {
+        const usableVouchers = vipMembership.isActive
+          ? vipVouchers.filter(
+              (v) => !v.used && (v.requiredTier === 'regular' || vipMembership.tier === 'plus')
+            ).length
+          : 0;
+        return (
+          <section
+            aria-label="Status TuGuTuGu VIP"
+            className="relative overflow-hidden rounded-2xl border border-[#06C167]/50 bg-[#0A0E0B] p-4 text-white sm:p-5"
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(6,193,103,0.28),transparent_60%),radial-gradient(ellipse_at_bottom_left,rgba(0,109,55,0.2),transparent_55%)]"
+            />
+            <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="flex items-start gap-3.5">
+                <VipLogo size="lg" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#06C167]">
+                    {vipMembership.isActive
+                      ? `${vipMembership.tier === 'plus' ? 'VIP+ (Plus)' : 'VIP Reguler'} · Aktif s/d ${vipMembership.expiresLabel}`
+                      : 'Non-VIP · Mulai Rp 14.900/bulan via GoPay / ShopeePay'}
+                  </p>
+                  <h2 className="mt-0.5 font-display text-base font-bold text-white">
+                    {vipMembership.isActive
+                      ? `${vipMembership.planLabel} (${usableVouchers} Voucher Tersedia)`
+                      : 'Gabung TuGuTuGu VIP'}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#C5D1CA]">
+                    {vipMembership.isActive
+                      ? `Pembayaran ${vipMembership.paymentProvider} · CS Prioritas 24/7 aktif`
+                      : 'Dapatkan Diskon 20%, Tebus Murah Rp 1 saat pickup & VIP Day tanggal 15.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {vipMembership.isActive && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenVipHub('vouchers')}
+                    className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 font-display text-xs font-semibold text-white hover:bg-white/15"
+                  >
+                    <Ticket className="h-3.5 w-3.5 text-[#06C167]" />
+                    <span>Dompet Voucher ({usableVouchers})</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onOpenVipHub('packages')}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#06C167] px-4 font-display text-xs font-bold text-[#00210D] hover:bg-[#05b05d]"
+                >
+                  <span>{vipMembership.isActive ? 'Kelola Paket' : 'Lihat Paket VIP'}</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       {/* Food Rescue Impact */}
       <section aria-labelledby="impact-heading">
@@ -1323,7 +1396,34 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
 
               {/* 7. HELP CENTER & FAQ */}
               {activeModal === 'help' && (
-                <div className="space-y-2.5">
+                <div className="space-y-3">
+                  <div
+                    className={`flex items-start gap-3 rounded-xl border p-3.5 ${
+                      vipMembership.isActive
+                        ? 'border-[#06C167]/50 bg-[#06C167]/12 dark:bg-[#06C167]/15'
+                        : 'border-[#E5E5E5] bg-[#F6F6F6] dark:border-[#2E322E] dark:bg-[#1E211E]'
+                    }`}
+                  >
+                    <Headphones
+                      className={`mt-0.5 h-4.5 w-4.5 shrink-0 ${
+                        vipMembership.isActive
+                          ? 'text-[#006D37] dark:text-[#06C167]'
+                          : 'text-[#6B6B6B] dark:text-[#A3A8A3]'
+                      }`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display text-xs font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                        {vipMembership.isActive
+                          ? 'Jalur CS Prioritas 24/7 VIP Aktif'
+                          : 'Customer Service Prioritas 24/7 (Khusus Member VIP)'}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#4C4546] dark:text-[#C8CDC8]">
+                        {vipMembership.isActive
+                          ? 'Kendala pickup atau refund GoPay/ShopeePay milikmu diprioritaskan maksimal 5 menit respons.'
+                          : 'Aktifkan TuGuTuGu VIP untuk mendapatkan jalur bantuan prioritas 24 jam.'}
+                      </p>
+                    </div>
+                  </div>
                   {FAQ_ITEMS.map((faq, i) => {
                     const open = openFaqIndex === i;
                     return (

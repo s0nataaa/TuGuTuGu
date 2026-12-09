@@ -13,6 +13,7 @@ import {
   User,
 } from 'lucide-react';
 import {
+  AdCreditTransaction,
   ConsumerTab,
   CustomerReport,
   EWalletProvider,
@@ -27,14 +28,21 @@ import {
   PromotionTier,
   ReportStatus,
   SessionRole,
+  VipMembershipState,
+  VipPlanId,
+  VipVoucher,
 } from './types/marketplace';
 import {
+  DEFAULT_VIP_MEMBERSHIP,
+  DEMO_MERCHANT,
   INITIAL_CUSTOMER_REPORTS,
   INITIAL_LISTINGS,
   INITIAL_MANAGED_ACCOUNTS,
   INITIAL_NOTIFICATIONS,
   INITIAL_ORDERS,
+  INITIAL_VIP_VOUCHERS,
   LOCATION_OPTIONS,
+  VIP_PLANS,
   isAdminEmail,
 } from './data/mockMarketplace';
 import { ConsumerHome } from './components/ConsumerHome';
@@ -49,12 +57,32 @@ import { MerchantPortal } from './components/MerchantPortal';
 import { AdminDashboard } from './components/AdminDashboard';
 import { ReportDraftInput } from './components/ReportIssueModal';
 import { PromoPopupModal } from './components/PromoPopupModal';
+import { VipHubModal, VipHubTab } from './components/VipHubModal';
 
 const DEFAULT_PROFILE: CustomerProfileData = {
   name: 'Nadia Pratama',
   email: 'nadia.pratama@tugutugu.id',
   phone: '+62 812-8842-4890',
 };
+
+const INITIAL_AD_TRANSACTIONS: AdCreditTransaction[] = [
+  {
+    id: 'ad-welcome-1',
+    type: 'topup',
+    title: 'Welcome Partner Ad Credit',
+    method: 'Saldo Awal Mitra',
+    amount: 50000,
+    createdAt: 'Hari ini · 09:00',
+  },
+  {
+    id: 'ad-cpc-bag-01',
+    type: 'spend',
+    title: 'CPC Klik · Morning Bakehouse Surprise Bag (4 klik)',
+    method: 'Saldo Iklan (CPC)',
+    amount: 4000,
+    createdAt: 'Hari ini · 10:15',
+  },
+];
 
 export default function App() {
   const [listings, setListings] = useState<FoodListing[]>(INITIAL_LISTINGS);
@@ -136,6 +164,81 @@ export default function App() {
     }
   }, [customerReports]);
 
+  const [adCreditBalance, setAdCreditBalance] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('tugutugu_merchant_ad_credit');
+      if (saved !== null) {
+        const parsed = Number(saved);
+        if (!Number.isNaN(parsed) && parsed >= 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return 46000;
+  });
+
+  const [adTransactions, setAdTransactions] = useState<AdCreditTransaction[]>(() => {
+    try {
+      const saved = localStorage.getItem('tugutugu_merchant_ad_ledger');
+      if (saved) return JSON.parse(saved) as AdCreditTransaction[];
+    } catch {
+      // ignore
+    }
+    return INITIAL_AD_TRANSACTIONS;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tugutugu_merchant_ad_credit', String(adCreditBalance));
+    } catch {
+      // ignore
+    }
+  }, [adCreditBalance]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tugutugu_merchant_ad_ledger', JSON.stringify(adTransactions));
+    } catch {
+      // ignore
+    }
+  }, [adTransactions]);
+
+  const [vipMembership, setVipMembership] = useState<VipMembershipState>(() => {
+    try {
+      const saved = localStorage.getItem('tugutugu_vip_membership');
+      if (saved) return JSON.parse(saved) as VipMembershipState;
+    } catch {
+      // ignore
+    }
+    return DEFAULT_VIP_MEMBERSHIP;
+  });
+
+  const [vipVouchers, setVipVouchers] = useState<VipVoucher[]>(() => {
+    try {
+      const saved = localStorage.getItem('tugutugu_vip_vouchers');
+      if (saved) return JSON.parse(saved) as VipVoucher[];
+    } catch {
+      // ignore
+    }
+    return INITIAL_VIP_VOUCHERS;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tugutugu_vip_membership', JSON.stringify(vipMembership));
+    } catch {
+      // ignore
+    }
+  }, [vipMembership]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tugutugu_vip_vouchers', JSON.stringify(vipVouchers));
+    } catch {
+      // ignore
+    }
+  }, [vipVouchers]);
+
   const handleResetDemoData = () => {
     try {
       [
@@ -149,9 +252,13 @@ export default function App() {
         'tugutugu_security_settings',
         'tugutugu_merchant_account',
         'tugutugu_merchant_settings',
+        'tugutugu_merchant_ad_credit',
+        'tugutugu_merchant_ad_ledger',
         'tugutugu_managed_accounts',
         'tugutugu_customer_reports',
         'tugutugu_session_role',
+        'tugutugu_vip_membership',
+        'tugutugu_vip_vouchers',
       ].forEach((key) => localStorage.removeItem(key));
     } catch {
       // ignore
@@ -165,6 +272,10 @@ export default function App() {
     setListings(INITIAL_LISTINGS);
     setOrders(INITIAL_ORDERS);
     setNotifications(INITIAL_NOTIFICATIONS);
+    setAdCreditBalance(46000);
+    setAdTransactions(INITIAL_AD_TRANSACTIONS);
+    setVipMembership(DEFAULT_VIP_MEMBERSHIP);
+    setVipVouchers(INITIAL_VIP_VOUCHERS);
   };
 
   // Consumer Navigation
@@ -173,9 +284,11 @@ export default function App() {
   const [searchSeedCategory, setSearchSeedCategory] = useState<FoodCategory | 'All'>('All');
   const [highlightedOrderId, setHighlightedOrderId] = useState<string | null>(null);
 
-  // Detail, Checkout & Launch Promo Ad Overlays
+  // Detail, Checkout, VIP Hub & Launch Promo Ad Overlays
   const [detailListing, setDetailListing] = useState<FoodListing | null>(null);
   const [checkoutListing, setCheckoutListing] = useState<FoodListing | null>(null);
+  const [vipHubOpen, setVipHubOpen] = useState(false);
+  const [vipHubTab, setVipHubTab] = useState<VipHubTab>('packages');
   const [showPromoPopup, setShowPromoPopup] = useState<boolean>(true);
 
   // Theme State (light | dark)
@@ -268,12 +381,134 @@ export default function App() {
     setRecentlyViewedIds((prev) => [listingId, ...prev.filter((id) => id !== listingId)].slice(0, 6));
   };
 
+  const formatAdTxTime = () => {
+    const nowDate = new Date();
+    const hh = String(nowDate.getHours()).padStart(2, '0');
+    const mm = String(nowDate.getMinutes()).padStart(2, '0');
+    return `Hari ini · ${hh}:${mm}`;
+  };
+
+  const handleTopUpAdCredit = (amount: number, methodLabel: string) => {
+    setAdCreditBalance((prev) => prev + amount);
+    setAdTransactions((prev) => [
+      {
+        id: `ad-topup-${Date.now()}`,
+        type: 'topup',
+        title: `Top Up Saldo Iklan via ${methodLabel}`,
+        method: methodLabel,
+        amount,
+        createdAt: formatAdTxTime(),
+      },
+      ...prev,
+    ]);
+  };
+
+  const recordPromotedClick = (
+    listing: FoodListing
+  ): { charged: boolean; amount: number; pauseReason?: 'daily_budget_reached' | 'credit_depleted' } => {
+    const activeMerchantId = merchantAccount?.id ?? DEMO_MERCHANT.id;
+    if (
+      !listing.isPromoted ||
+      listing.moderationStatus === 'taken_down' ||
+      listing.merchantId !== activeMerchantId
+    ) {
+      return { charged: false, amount: 0 };
+    }
+
+    const bid = listing.adCpcBid ?? (listing.promotionTier === 'spotlight' ? 1000 : 500);
+    const dailyCap = listing.adDailyBudget ?? 20000;
+    const currentSpent = listing.adDailySpent ?? 0;
+
+    if (adCreditBalance < bid) {
+      setListings((prev) =>
+        prev.map((l) =>
+          l.id === listing.id ? { ...l, isPromoted: false, adPauseReason: 'credit_depleted' } : l
+        )
+      );
+      return { charged: false, amount: 0, pauseReason: 'credit_depleted' };
+    }
+
+    if (currentSpent + bid > dailyCap) {
+      setListings((prev) =>
+        prev.map((l) =>
+          l.id === listing.id
+            ? { ...l, isPromoted: false, adPauseReason: 'daily_budget_reached' }
+            : l
+        )
+      );
+      return { charged: false, amount: 0, pauseReason: 'daily_budget_reached' };
+    }
+
+    const nextSpent = currentSpent + bid;
+    const nextClicks = (listing.adClicksCount ?? 0) + 1;
+    const nextBalance = Math.max(0, adCreditBalance - bid);
+    const reachedDailyCap = nextSpent + bid > dailyCap;
+    const depletedBalance = nextBalance < bid;
+    const nextPauseReason: 'daily_budget_reached' | 'credit_depleted' | undefined = reachedDailyCap
+      ? 'daily_budget_reached'
+      : depletedBalance
+        ? 'credit_depleted'
+        : undefined;
+    const shouldStayPromoted = !nextPauseReason;
+
+    setAdCreditBalance(nextBalance);
+    setListings((prev) =>
+      prev.map((l) =>
+        l.id === listing.id
+          ? {
+              ...l,
+              adClicksCount: nextClicks,
+              adDailySpent: nextSpent,
+              isPromoted: shouldStayPromoted,
+              adPauseReason: nextPauseReason,
+            }
+          : l
+      )
+    );
+
+    const ledgerId = `ad-cpc-${listing.id}`;
+    setAdTransactions((prev) => {
+      const existing = prev.find((tx) => tx.id === ledgerId);
+      if (existing) {
+        return prev.map((tx) =>
+          tx.id === ledgerId
+            ? {
+                ...tx,
+                title: `CPC Klik · ${listing.title} (${nextClicks} klik)`,
+                amount: existing.amount + bid,
+                createdAt: formatAdTxTime(),
+              }
+            : tx
+        );
+      }
+      return [
+        {
+          id: ledgerId,
+          type: 'spend',
+          title: `CPC Klik · ${listing.title} (${nextClicks} klik)`,
+          method: 'Saldo Iklan (CPC)',
+          amount: bid,
+          createdAt: formatAdTxTime(),
+        },
+        ...prev,
+      ];
+    });
+
+    return {
+      charged: true,
+      amount: bid,
+      pauseReason: nextPauseReason,
+    };
+  };
+
   const handleSelectListing = (listing: FoodListing) => {
+    recordPromotedClick(listing);
     recordRecentlyViewed(listing.id);
     setDetailListing(listing);
   };
 
   const handleQuickAction = (listing: FoodListing) => {
+    recordPromotedClick(listing);
     recordRecentlyViewed(listing.id);
     setDetailListing(null);
     setCheckoutListing(listing);
@@ -286,6 +521,40 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenVipHub = (tab: VipHubTab = 'packages') => {
+    setVipHubTab(tab);
+    setVipHubOpen(true);
+  };
+
+  const handleActivateVipPlan = (planId: VipPlanId, provider: EWalletProvider) => {
+    const plan = VIP_PLANS.find((p) => p.id === planId) ?? VIP_PLANS[0];
+    const nowDate = new Date();
+    const expiryDate = new Date(nowDate);
+    expiryDate.setMonth(expiryDate.getMonth() + plan.durationMonths);
+    const expiresLabel = expiryDate.toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+
+    setVipMembership({
+      isActive: true,
+      tier: plan.tier,
+      planId: plan.id,
+      planLabel: `${plan.name} · ${plan.durationLabel}`,
+      pricePaid: plan.price,
+      paymentProvider: provider,
+      activatedAtLabel: 'Hari ini',
+      expiresLabel,
+      autoRenew: true,
+    });
+    setVipVouchers(INITIAL_VIP_VOUCHERS.map((v) => ({ ...v, used: false })));
+  };
+
+  const handleCancelVipMembership = () => {
+    setVipMembership(DEFAULT_VIP_MEMBERSHIP);
+  };
+
   const handleCompleteOrder = (newOrder: OrderRecord) => {
     setOrders((prev) => [newOrder, ...prev]);
     setListings((prev) =>
@@ -295,6 +564,13 @@ export default function App() {
           : item
       )
     );
+    if (newOrder.appliedVipVoucherCode) {
+      setVipVouchers((prev) =>
+        prev.map((v) =>
+          v.code === newOrder.appliedVipVoucherCode ? { ...v, used: true } : v
+        )
+      );
+    }
   };
 
   const handleViewMyOrder = (orderId: string) => {
@@ -628,6 +904,10 @@ export default function App() {
           merchant={merchantAccount}
           listings={listings}
           orders={orders}
+          adCreditBalance={adCreditBalance}
+          adTransactions={adTransactions}
+          onTopUpAdCredit={handleTopUpAdCredit}
+          onSimulateAdClick={recordPromotedClick}
           onChangeMode={setMerchantViewMode}
           onExitToConsumer={() => {
             setAppMode('consumer');
@@ -740,11 +1020,14 @@ export default function App() {
             recentlyViewedIds={recentlyViewedIds}
             selectedLocation={selectedLocation}
             notifications={notifications}
+            vipMembership={vipMembership}
+            vipVouchers={vipVouchers}
             onSelectLocation={setSelectedLocation}
             onMarkAllRead={handleMarkAllRead}
             onSearchSubmit={handleSearchFromHome}
             onSelectListing={handleSelectListing}
             onQuickAction={handleQuickAction}
+            onOpenVipHub={handleOpenVipHub}
           />
         )}
 
@@ -790,6 +1073,9 @@ export default function App() {
             defaultWallet={defaultWallet}
             onSelectDefaultWallet={setDefaultWallet}
             orders={orders}
+            vipMembership={vipMembership}
+            vipVouchers={vipVouchers}
+            onOpenVipHub={handleOpenVipHub}
             theme={theme}
             onChangeTheme={setTheme}
             onOpenMerchantLogin={handleOpenMerchantLogin}
@@ -859,14 +1145,34 @@ export default function App() {
           listing={checkoutListing}
           customerName={customerProfile.name}
           defaultWallet={defaultWallet}
+          vipMembership={vipMembership}
+          vipVouchers={vipVouchers}
+          onOpenVipHub={handleOpenVipHub}
           onClose={() => setCheckoutListing(null)}
           onCompleteOrder={handleCompleteOrder}
           onViewMyOrder={handleViewMyOrder}
         />
       )}
 
+      {/* TuGuTuGu VIP Hub Modal */}
+      <VipHubModal
+        isOpen={vipHubOpen}
+        initialTab={vipHubTab}
+        vipMembership={vipMembership}
+        vipVouchers={vipVouchers}
+        defaultWallet={defaultWallet}
+        onClose={() => setVipHubOpen(false)}
+        onActivatePlan={handleActivateVipPlan}
+        onCancelMembership={handleCancelVipMembership}
+        onUseVoucherInSearch={(category) => {
+          setCheckoutListing(null);
+          setDetailListing(null);
+          handleSearchFromHome('', category);
+        }}
+      />
+
       {/* Mobile-Breakpoint Launch Promo Pop-up Ad (GoPay & Shopee Collab) */}
-      {showPromoPopup && !detailListing && !checkoutListing && visibleListings.length > 0 && (
+      {showPromoPopup && !detailListing && !checkoutListing && !vipHubOpen && visibleListings.length > 0 && (
         <PromoPopupModal
           listings={visibleListings}
           onClose={() => setShowPromoPopup(false)}

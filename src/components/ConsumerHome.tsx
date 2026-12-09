@@ -25,6 +25,8 @@ import {
   FoodListing,
   LocationOption,
   NotificationItem,
+  VipMembershipState,
+  VipVoucher,
 } from '../types/marketplace';
 import {
   HERO_BANNER_IMAGE,
@@ -33,17 +35,21 @@ import {
 } from '../data/mockMarketplace';
 import { FoodCard } from './FoodCard';
 import { HorizontalCarousel } from './HorizontalCarousel';
+import { VipLogo } from './VipLogo';
 
 interface ConsumerHomeProps {
   listings: FoodListing[];
   recentlyViewedIds: string[];
   selectedLocation: LocationOption;
   notifications: NotificationItem[];
+  vipMembership: VipMembershipState;
+  vipVouchers: VipVoucher[];
   onSelectLocation: (loc: LocationOption) => void;
   onMarkAllRead: () => void;
   onSearchSubmit: (query: string, category?: FoodCategory | 'All') => void;
   onSelectListing: (listing: FoodListing) => void;
   onQuickAction: (listing: FoodListing) => void;
+  onOpenVipHub: (tab?: 'packages' | 'vouchers') => void;
 }
 
 const CATEGORIES: {
@@ -76,11 +82,14 @@ export const ConsumerHome: React.FC<ConsumerHomeProps> = ({
   recentlyViewedIds,
   selectedLocation,
   notifications,
+  vipMembership,
+  vipVouchers,
   onSelectLocation,
   onMarkAllRead,
   onSearchSubmit,
   onSelectListing,
   onQuickAction,
+  onOpenVipHub,
 }) => {
   const [searchText, setSearchText] = useState('');
   const [locationOpen, setLocationOpen] = useState(false);
@@ -343,6 +352,48 @@ export const ConsumerHome: React.FC<ConsumerHomeProps> = ({
           </div>
         </div>
       </section>
+
+      {/* TUGUTUGU VIP COMPACT BANNER */}
+      {(() => {
+        const usableVipVouchers = vipMembership.isActive
+          ? vipVouchers.filter(
+              (v) => !v.used && (v.requiredTier === 'regular' || vipMembership.tier === 'plus')
+            ).length
+          : 0;
+        return (
+          <section aria-label="TuGuTuGu VIP">
+            <div className="relative flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-[#06C167]/50 bg-[#0A0E0B] p-4 text-white sm:flex-row sm:items-center sm:px-5 sm:py-4">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(6,193,103,0.28),transparent_60%),radial-gradient(ellipse_at_bottom_left,rgba(0,109,55,0.2),transparent_55%)]"
+              />
+              <div className="relative z-10 flex items-start gap-3.5">
+                <VipLogo size="md" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#06C167]">
+                    {vipMembership.isActive
+                      ? `${vipMembership.planLabel} · ${usableVipVouchers} voucher siap pakai`
+                      : 'TuGuTuGu VIP · Mulai Rp 14.900/bln via GoPay & ShopeePay'}
+                  </p>
+                  <h2 className="mt-0.5 font-display text-sm font-bold text-white sm:text-base">
+                    {vipMembership.isActive
+                      ? 'Nikmati Diskon Ekstra 20%, Tebus Rp 1 & VIP Day Tgl 15'
+                      : 'Buka Diskon Ekstra 20%, Tebus Murah Rp 1 & VIP Day Tgl 15'}
+                  </h2>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenVipHub(vipMembership.isActive ? 'vouchers' : 'packages')}
+                className="relative z-10 inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#06C167] px-4 font-display text-xs font-bold text-[#00210D] whitespace-nowrap transition-colors hover:bg-[#05b05d]"
+              >
+                <span>{vipMembership.isActive ? 'Buka Dompet Voucher' : 'Lihat Paket VIP'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </section>
+        );
+      })()}
 
       {/* 1. BROWSE CATEGORIES */}
       <section aria-labelledby="sec-categories">

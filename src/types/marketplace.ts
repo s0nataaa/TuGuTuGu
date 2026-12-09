@@ -135,6 +135,20 @@ export interface FoodListing {
   isPromoted?: boolean;
   promotionTier?: PromotionTier;
   promotionOrder?: number;
+  adCpcBid?: number;
+  adDailyBudget?: number;
+  adDailySpent?: number;
+  adClicksCount?: number;
+  adPauseReason?: 'daily_budget_reached' | 'credit_depleted' | 'manual';
+}
+
+export interface AdCreditTransaction {
+  id: string;
+  type: 'topup' | 'spend';
+  title: string;
+  method: string;
+  amount: number;
+  createdAt: string;
 }
 
 export type SessionRole = 'consumer' | 'admin';
@@ -215,10 +229,58 @@ export interface OrderRecord {
   pickupStatus: PickupStatus;
   customerName: string;
   createdAt: string;
+  appliedVipVoucherCode?: string;
+  vipDiscountAmount?: number;
   // --- diisi oleh src/api (data dari DB) ---
   orderId?: string; // uuid di DB. `id` di atas = kode order yang tampil (TG-123456)
   qrToken?: string; // isi QR untuk consumer (jangan ditampilkan sebagai teks)
   createdAtIso?: string;
+}
+
+export type VipTier = 'regular' | 'plus';
+
+export type VipPlanId = 'reg-1m' | 'reg-3m' | 'reg-6m' | 'plus-6m';
+
+export interface VipPlanOption {
+  id: VipPlanId;
+  tier: VipTier;
+  name: string;
+  durationLabel: string;
+  durationMonths: number;
+  price: number;
+  monthlyEquivalentLabel: string;
+  promoLabel?: string;
+  highlights: string[];
+}
+
+export interface VipMembershipState {
+  isActive: boolean;
+  tier: VipTier;
+  planId: VipPlanId;
+  planLabel: string;
+  pricePaid: number;
+  paymentProvider: EWalletProvider;
+  activatedAtLabel: string;
+  expiresLabel: string;
+  autoRenew: boolean;
+}
+
+export type VipVoucherDiscountType = 'percent' | 'fixed' | 'tebus_rp1';
+
+export interface VipVoucher {
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  discountType: VipVoucherDiscountType;
+  discountValue: number;
+  maxDiscount?: number;
+  minSpend: number;
+  requiredTier: VipTier;
+  applicableCategories?: FoodCategory[];
+  tag: string;
+  validityLabel: string;
+  used: boolean;
 }
 
 export interface LocationOption {

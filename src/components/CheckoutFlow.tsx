@@ -20,15 +20,21 @@ import {
   FoodListing,
   OrderRecord,
   PaymentMethod,
+  VipMembershipState,
+  VipVoucher,
 } from '../types/marketplace';
-import { formatRupiah } from '../data/mockMarketplace';
+import { evaluateVipVoucher, formatRupiah } from '../data/mockMarketplace';
 import { QrCodeSvg } from './QrCodeSvg';
 import { BrandLogo } from './BrandLogo';
+import { VipLogo } from './VipLogo';
 
 interface CheckoutFlowProps {
   listing: FoodListing;
   customerName: string;
   defaultWallet?: EWalletProvider;
+  vipMembership: VipMembershipState;
+  vipVouchers: VipVoucher[];
+  onOpenVipHub: (tab?: 'packages' | 'vouchers') => void;
   onClose: () => void;
   onCompleteOrder: (order: OrderRecord) => void;
   onViewMyOrder: (orderId: string) => void;
@@ -51,6 +57,9 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
   listing,
   customerName,
   defaultWallet = 'GoPay',
+  vipMembership,
+  vipVouchers,
+  onOpenVipHub,
   onClose,
   onCompleteOrder,
   onViewMyOrder,
@@ -66,6 +75,8 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
   const [ewalletProvider, setEwalletProvider] = useState<EWalletProvider>(defaultWallet);
   const [simulateFailure, setSimulateFailure] = useState(false);
   const [processState, setProcessState] = useState<PaymentProcessState>('processing');
+  const [selectedVoucherId, setSelectedVoucherId] = useState<string | null>(null);
+  const [voucherPickerOpen, setVoucherPickerOpen] = useState(false);
 
   // Free claim state
   const [freeConfirmed, setFreeConfirmed] = useState(false);
@@ -77,8 +88,41 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
   const unitOriginal = listing.originalPrice;
   const unitDiscounted = isFree ? 0 : listing.discountedPrice;
   const totalOriginal = unitOriginal * quantity;
-  const totalAmount = unitDiscounted * quantity;
+  const subtotalBeforeVip = unitDiscounted * quantity;
+  const rescueSavings = totalOriginal - subtotalBeforeVip;
+
+  const selectedVoucher =
+    !isFree && selectedVoucherId
+      ? vipVouchers.find((v) => v.id === selectedVoucherId) ?? null
+      : null;
+
+  const selectedVoucherEval = selectedVoucher
+    ? evaluateVipVoucher(selectedVoucher, {
+        isVipActive: vipMembership.isActive,
+        vipTier: vipMembership.tier,
+        subtotalBeforeVip,
+        unitDiscountedPrice: unitDiscounted,
+        listingCategory: listing.category,
+      })
+    : { eligible: false, discountAmount: 0 };
+
+  const activeVipVoucher = selectedVoucherEval.eligible ? selectedVoucher : null;
+  const vipDiscountAmount = activeVipVoucher ? selectedVoucherEval.discountAmount : 0;
+  const totalAmount = Math.max(isFree ? 0 : 1, subtotalBeforeVip - vipDiscountAmount);
   const totalSavings = totalOriginal - totalAmount;
+
+  const eligibleVouchersCount = isFree
+    ? 0
+    : vipVouchers.filter(
+        (v) =>
+          evaluateVipVoucher(v, {
+            isVipActive: vipMembership.isActive,
+            vipTier: vipMembership.tier,
+            subtotalBeforeVip,
+            unitDiscountedPrice: unitDiscounted,
+            listingCategory: listing.category,
+          }).eligible
+      ).length;
 
   const generateUniqueId = (prefix: 'SB' | 'FREE') => {
     const num = Math.floor(100000 + Math.random() * 900000);
@@ -116,6 +160,8 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
           pickupStatus: 'Ready for Pickup',
           customerName,
           createdAt: 'Just now',
+          appliedVipVoucherCode: activeVipVoucher?.code,
+          vipDiscountAmount: vipDiscountAmount > 0 ? vipDiscountAmount : undefined,
         };
         setCreatedOrder(newOrder);
         onCompleteOrder(newOrder);
@@ -137,6 +183,8 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
     totalSavings,
     ewalletProvider,
     customerName,
+    activeVipVoucher,
+    vipDiscountAmount,
     onCompleteOrder,
   ]);
 
@@ -162,6 +210,8 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
       pickupStatus: 'Ready for Pickup',
       customerName,
       createdAt: 'Just now',
+      appliedVipVoucherCode: activeVipVoucher?.code,
+      vipDiscountAmount: vipDiscountAmount > 0 ? vipDiscountAmount : undefined,
     };
     setCreatedOrder(newOrder);
     onCompleteOrder(newOrder);
@@ -645,6 +695,118 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                 </div>
               </div>
 
+              {/* Voucher TuGuTuGu VIP Selector */}
+              <div className="relative overflow-hidden rounded-xl border border-[#06C167]/50 bg-[#0A0E0B] p-3.5 text-white">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(6,193,103,0.24),transparent_65%)]"
+                />
+                {!vipMembership.isActive ? (
+                  <div className="relative z-10 flex items-center justify-between gap-3">
+                    <div className="flex items-start gap-2.5">
+                      <VipLogo size="sm" />
+                      <div className="min-w-0">
+                        <p className="font-display text-xs font-bold text-white">
+                          Hemat lebih dengan TuGuTuGu VIP
+                        </p>
+                        <p className="text-[11px] text-[#C5D1CA]">
+                          Mulai Rp 14.900/bln via GoPay atau ShopeePay · Tebus Rp 1 &amp; Diskon 20%.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onOpenVipHub('packages')}
+                      className="min-h-[38px] shrink-0 rounded-lg bg-[#06C167] px-3 font-display text-xs font-bold text-[#00210D] whitespace-nowrap hover:bg-[#05b05d]"
+                    >
+                      Aktifkan VIP
+                    </button>
+                  </div>
+                ) : (
+                  <div className="relative z-10">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <VipLogo size="sm" />
+                        <div className="min-w-0">
+                          <p className="font-display text-xs font-bold text-white">
+                            {activeVipVoucher
+                              ? `${activeVipVoucher.title} (-${formatRupiah(vipDiscountAmount)})`
+                              : `Voucher TuGuTuGu VIP (${eligibleVouchersCount} siap pakai)`}
+                          </p>
+                          <p className="text-[11px] text-[#C5D1CA]">
+                            {activeVipVoucher
+                              ? `Kode ${activeVipVoucher.code} aktif diterapkan`
+                              : 'Pilih voucher VIP untuk potongan tambahan di checkout ini'}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setVoucherPickerOpen((prev) => !prev)}
+                        className="min-h-[36px] shrink-0 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/15"
+                      >
+                        {voucherPickerOpen
+                          ? 'Tutup'
+                          : activeVipVoucher
+                            ? 'Ganti'
+                            : 'Pilih Voucher'}
+                      </button>
+                    </div>
+
+                    {voucherPickerOpen && (
+                      <div className="mt-3 space-y-2 border-t border-white/15 pt-3">
+                        {vipVouchers.map((voucher) => {
+                          const evalRes = evaluateVipVoucher(voucher, {
+                            isVipActive: vipMembership.isActive,
+                            vipTier: vipMembership.tier,
+                            subtotalBeforeVip,
+                            unitDiscountedPrice: unitDiscounted,
+                            listingCategory: listing.category,
+                          });
+                          const isSelected = activeVipVoucher?.id === voucher.id;
+                          return (
+                            <button
+                              key={voucher.id}
+                              type="button"
+                              disabled={!evalRes.eligible}
+                              onClick={() => {
+                                setSelectedVoucherId(isSelected ? null : voucher.id);
+                                setVoucherPickerOpen(false);
+                              }}
+                              className={`flex w-full items-center justify-between gap-3 rounded-lg border p-2.5 text-left transition-colors ${
+                                isSelected
+                                  ? 'border-[#06C167] bg-[#06C167]/20'
+                                  : evalRes.eligible
+                                    ? 'border-white/15 bg-white/8 hover:bg-white/12'
+                                    : 'cursor-not-allowed border-white/10 bg-white/5 opacity-55'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <p className="truncate font-display text-xs font-bold text-white">
+                                  {voucher.title}
+                                </p>
+                                <p className="text-[11px] text-[#C5D1CA]">
+                                  {evalRes.eligible
+                                    ? `${voucher.code} · Hemat ${formatRupiah(evalRes.discountAmount)}`
+                                    : evalRes.reason}
+                                </p>
+                              </div>
+                              <span className="shrink-0 text-xs font-bold text-[#06C167]">
+                                {isSelected
+                                  ? 'Dipakai'
+                                  : evalRes.eligible
+                                    ? 'Pakai'
+                                    : 'Tidak memenuhi'}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-2.5 rounded-xl border border-[#E5E5E5] p-4 text-sm dark:border-[#2E322E] dark:bg-[#1E211E]">
                 <div className="flex justify-between text-[#6B6B6B] dark:text-[#A3A8A3]">
                   <span>Original price ({quantity}×)</span>
@@ -652,8 +814,16 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                 </div>
                 <div className="flex justify-between text-[#006D37] dark:text-[#06C167]">
                   <span>Food Rescue Savings (-{listing.discountPercent}%)</span>
-                  <span className="font-semibold tabular-nums">-{formatRupiah(totalSavings)}</span>
+                  <span className="font-semibold tabular-nums">-{formatRupiah(rescueSavings)}</span>
                 </div>
+                {activeVipVoucher && vipDiscountAmount > 0 && (
+                  <div className="flex justify-between text-[#006D37] dark:text-[#06C167]">
+                    <span>Voucher VIP ({activeVipVoucher.code})</span>
+                    <span className="font-semibold tabular-nums">
+                      -{formatRupiah(vipDiscountAmount)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between text-[#6B6B6B] dark:text-[#A3A8A3]">
                   <span>Discounted unit price</span>
                   <span className="tabular-nums">{formatRupiah(unitDiscounted)}</span>

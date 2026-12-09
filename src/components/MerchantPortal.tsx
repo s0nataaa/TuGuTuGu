@@ -8,8 +8,10 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  History,
   Loader2,
   LogOut,
+  Megaphone,
   Package,
   Pencil,
   Plus,
@@ -17,18 +19,22 @@ import {
   ScanLine,
   Search,
   Settings,
+  ShieldAlert,
   Sparkles,
   Star,
   Store,
   Trash2,
   Wallet,
   X,
+  Zap,
 } from 'lucide-react';
 import {
+  AdCreditTransaction,
   FoodCategory,
   FoodListing,
   MerchantAccount,
   OrderRecord,
+  PromotionTier,
 } from '../types/marketplace';
 import { DEMO_MERCHANT, formatRupiah } from '../data/mockMarketplace';
 import { BrandLogo } from './BrandLogo';
@@ -38,6 +44,14 @@ interface MerchantPortalProps {
   merchant: MerchantAccount | null;
   listings: FoodListing[];
   orders: OrderRecord[];
+  adCreditBalance: number;
+  adTransactions: AdCreditTransaction[];
+  onTopUpAdCredit: (amount: number, methodLabel: string) => void;
+  onSimulateAdClick: (listing: FoodListing) => {
+    charged: boolean;
+    amount: number;
+    pauseReason?: 'daily_budget_reached' | 'credit_depleted';
+  };
   onChangeMode: (mode: 'login' | 'register' | 'dashboard') => void;
   onExitToConsumer: () => void;
   onAuthenticate: (merchant: MerchantAccount) => void;
@@ -54,6 +68,7 @@ interface MerchantPortalProps {
 
 type MerchantDashTab = 'orders' | 'bags' | 'insights' | 'store';
 type OrderFilterTab = 'all' | 'ready' | 'cod' | 'completed' | 'cancelled';
+type AdTopUpMethod = 'gopay' | 'shopeepay' | 'settlement';
 
 interface MerchantSettingsState {
   storeOpen: boolean;
@@ -80,11 +95,36 @@ const BAG_IMAGE_PRESETS: { label: string; src: string }[] = [
 
 const STORAGE_MERCHANT_SETTINGS = 'tugutugu_merchant_settings';
 
+const PROMOTION_PACKAGES: Record<
+  PromotionTier,
+  { label: string; cpcPrice: number; badge: string; desc: string }
+> = {
+  featured: {
+    label: 'Featured Boost',
+    cpcPrice: 500,
+    badge: 'Hemat',
+    desc: 'Tampil di section Featured & Promoted Picks Beranda dan naik ke posisi atas Pencarian.',
+  },
+  spotlight: {
+    label: 'Spotlight Hero',
+    cpcPrice: 1000,
+    badge: 'Prioritas #1',
+    desc: 'Slot utama paling depan di Beranda & urutan teratas Pencarian agar stok cepat ludes.',
+  },
+};
+
+const DAILY_BUDGET_PRESETS = [10000, 20000, 30000, 50000] as const;
+const AD_TOPUP_PRESETS = [50000, 100000, 250000, 500000] as const;
+
 export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   mode,
   merchant,
   listings,
   orders,
+  adCreditBalance,
+  adTransactions,
+  onTopUpAdCredit,
+  onSimulateAdClick,
   onChangeMode,
   onExitToConsumer,
   onAuthenticate,
@@ -144,6 +184,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   const [bagVegetarian, setBagVegetarian] = useState(false);
   const [bagStock, setBagStock] = useState('4');
   const [bagWindow, setBagWindow] = useState('20:00 – 21:30');
+
+  // Merchant Ad Credit Wallet & Promoted Listing Modals
+  const [promotingBag, setPromotingBag] = useState<FoodListing | null>(null);
+  const [promoTier, setPromoTier] = useState<PromotionTier>('featured');
+  const [promoDailyBudgetInput, setPromoDailyBudgetInput] = useState<string>('20000');
+  const [showTopUpModal, setShowTopUpModal] = useState(false);
+  const [topUpModalTab, setTopUpModalTab] = useState<'topup' | 'history'>('topup');
+  const [topUpAmount, setTopUpAmount] = useState<string>('100000');
+  const [topUpMethod, setTopUpMethod] = useState<AdTopUpMethod>('gopay');
 
   // Merchant Store Settings (persisted)
   const [storeSettings, setStoreSettings] = useState<MerchantSettingsState>(() => {
@@ -209,6 +258,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
     };
   }, [activeNonCancelledOrders]);
 
+  const settlementAllocatedToAds = useMemo(
+    () =>
+      adTransactions
+        .filter((tx) => tx.type === 'topup' && tx.method === 'Potong Net Settlement')
+        .reduce((sum, tx) => sum + tx.amount, 0),
+    [adTransactions]
+  );
+
   const settlementStats = useMemo(() => {
     const paidOrders = activeNonCancelledOrders.filter((o) => o.type === 'paid');
     const freeOrdersCount = activeNonCancelledOrders.filter((o) => o.type === 'free').length;
@@ -216,14 +273,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
     const commissionRate = 0.12;
     const platformCommission = Math.round(grossPaidSales * commissionRate);
     const netMerchantSettlement = Math.max(0, grossPaidSales - platformCommission);
+    const availableSettlement = Math.max(0, netMerchantSettlement - settlementAllocatedToAds);
     return {
       grossPaidSales,
       commissionRatePct: 12,
       platformCommission,
       netMerchantSettlement,
+      availableSettlement,
       freeOrdersCount,
     };
-  }, [activeNonCancelledOrders]);
+  }, [activeNonCancelledOrders, settlementAllocatedToAds]);
 
   const qrMatchedOrder = useMemo(() => {
     const q = qrInputCode.trim().toLowerCase();
@@ -654,6 +713,133 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
     showToast('Profil & pengaturan toko disimpan');
   };
 
+  const openPromoteModal = (bag: FoodListing) => {
+    if (bag.moderationStatus === 'taken_down') {
+      showToast('Bag sedang di-take down Admin dan tidak dapat dipromosikan');
+      return;
+    }
+    setPromotingBag(bag);
+    setPromoTier(bag.promotionTier ?? 'featured');
+    setPromoDailyBudgetInput(String(bag.adDailyBudget ?? 20000));
+  };
+
+  const openTopUpModal = (tab: 'topup' | 'history' = 'topup', suggestedAmount?: number) => {
+    setTopUpModalTab(tab);
+    if (suggestedAmount && suggestedAmount > 0) {
+      const rounded = Math.max(50000, Math.ceil(suggestedAmount / 10000) * 10000);
+      setTopUpAmount(String(rounded));
+    }
+    setShowTopUpModal(true);
+  };
+
+  const handleConfirmTopUp = (e: React.FormEvent) => {
+    e.preventDefault();
+    const numericAmount = Math.max(0, Number(topUpAmount) || 0);
+    if (numericAmount < 10000) {
+      showToast('Minimal top up Saldo Iklan adalah Rp 10.000');
+      return;
+    }
+    if (topUpMethod === 'settlement' && numericAmount > settlementStats.availableSettlement) {
+      showToast('Saldo Net Settlement belum mencukupi untuk nominal ini');
+      return;
+    }
+
+    const methodLabel =
+      topUpMethod === 'gopay'
+        ? 'GoPay'
+        : topUpMethod === 'shopeepay'
+          ? 'ShopeePay'
+          : 'Potong Net Settlement';
+
+    onTopUpAdCredit(numericAmount, methodLabel);
+    setShowTopUpModal(false);
+    showToast(`Top up ${formatRupiah(numericAmount)} via ${methodLabel} berhasil!`);
+  };
+
+  const handleConfirmPromote = () => {
+    if (!promotingBag) return;
+    const liveBag = listings.find((l) => l.id === promotingBag.id) ?? promotingBag;
+    if (liveBag.moderationStatus === 'taken_down') {
+      showToast('Bag sedang di-take down Admin');
+      return;
+    }
+
+    const pkg = PROMOTION_PACKAGES[promoTier];
+    const dailyCap = Math.max(5000, Number(promoDailyBudgetInput) || 20000);
+    const currentSpentToday = liveBag.adDailySpent ?? 0;
+
+    if (adCreditBalance < pkg.cpcPrice) {
+      openTopUpModal('topup', pkg.cpcPrice * 20);
+      return;
+    }
+
+    if (currentSpentToday + pkg.cpcPrice > dailyCap) {
+      showToast(
+        `Spend hari ini (${formatRupiah(currentSpentToday)}) sudah memenuhi limit ${formatRupiah(dailyCap)}. Naikkan limit harian untuk lanjut.`
+      );
+      return;
+    }
+
+    const maxOrder = listings.reduce(
+      (max, l) => (l.isPromoted && l.promotionOrder ? Math.max(max, l.promotionOrder) : max),
+      0
+    );
+    const nextOrder = promoTier === 'spotlight' ? 1 : maxOrder + 1;
+
+    onUpdateListing({
+      ...liveBag,
+      isPromoted: true,
+      promotionTier: promoTier,
+      promotionOrder: nextOrder,
+      adCpcBid: pkg.cpcPrice,
+      adDailyBudget: dailyCap,
+      adDailySpent: currentSpentToday,
+      adClicksCount: liveBag.adClicksCount ?? 0,
+      adPauseReason: undefined,
+    });
+
+    setPromotingBag(null);
+    showToast(
+      `Promo CPC aktif (${formatRupiah(pkg.cpcPrice)}/klik · Limit ${formatRupiah(dailyCap)}/hari)`
+    );
+  };
+
+  const handleStopPromotion = (bag: FoodListing) => {
+    onUpdateListing({
+      ...bag,
+      isPromoted: false,
+      adPauseReason: 'manual',
+    });
+    setPromotingBag(null);
+    showToast(`Promosi untuk "${bag.title}" dihentikan`);
+  };
+
+  const handleTriggerSimulatedClick = (bag: FoodListing) => {
+    const result = onSimulateAdClick(bag);
+    if (!result.charged) {
+      if (result.pauseReason === 'daily_budget_reached') {
+        showToast('Limit harian habis — iklan otomatis berhenti hari ini');
+      } else if (result.pauseReason === 'credit_depleted') {
+        showToast('Saldo Iklan habis — iklan otomatis berhenti');
+      } else {
+        showToast('Klik tidak menagih biaya iklan');
+      }
+      return;
+    }
+
+    if (result.pauseReason === 'daily_budget_reached') {
+      showToast(
+        `+1 Klik (-${formatRupiah(result.amount)}) · Limit harian tercapai, iklan otomatis berhenti!`
+      );
+    } else if (result.pauseReason === 'credit_depleted') {
+      showToast(
+        `+1 Klik (-${formatRupiah(result.amount)}) · Saldo Iklan habis, iklan berhenti!`
+      );
+    } else {
+      showToast(`+1 Klik konsumen · Saldo Iklan terpotong ${formatRupiah(result.amount)}`);
+    }
+  };
+
   const merchantNavTabs: {
     id: MerchantDashTab;
     label: string;
@@ -993,9 +1179,54 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       {/* ==================== TAB 2: SURPLUS BAGS MANAGEMENT ==================== */}
       {dashTab === 'bags' && (
         <div className="space-y-4">
+          {/* Merchant Ad Credit (Saldo Iklan) Banner */}
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#06C167]/35 bg-[#06C167]/10 p-4 sm:flex-row sm:items-center dark:border-[#06C167]/30 dark:bg-[#06C167]/12">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#06C167] text-[#00210D]">
+                <Megaphone className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-[#006D37] dark:text-[#06C167]">
+                    Saldo Iklan CPC (Ad Credit)
+                  </span>
+                  <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold text-[#1A1A1A] dark:bg-[#161816] dark:text-[#E5E5E5]">
+                    {displayListings.filter((b) => b.isPromoted && b.moderationStatus !== 'taken_down').length}{' '}
+                    Kampanye Aktif
+                  </span>
+                </div>
+                <p className="mt-0.5 font-display text-xl font-bold text-[#1A1A1A] tabular-nums dark:text-[#F5F5F5]">
+                  {formatRupiah(adCreditBalance)}
+                </p>
+                <p className="text-[11px] text-[#4C4546] dark:text-[#C8CDC8]">
+                  Saldo hanya terpotong saat konsumen klik bag. Atur batas harian (mis. Rp 20.000/hari) dan otomatis berhenti jika habis.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openTopUpModal('history')}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-white px-3 text-xs font-semibold text-[#1A1A1A] hover:bg-[#F6F6F6] dark:border-[#2E322E] dark:bg-[#161816] dark:text-[#F5F5F5] dark:hover:bg-[#1E211E]"
+              >
+                <History className="h-3.5 w-3.5" />
+                Riwayat
+              </button>
+              <button
+                type="button"
+                onClick={() => openTopUpModal('topup')}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#06C167] px-3.5 font-display text-xs font-bold text-[#00210D] hover:bg-[#05b05d]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Top Up Saldo
+              </button>
+            </div>
+          </div>
+
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-[#6B6B6B] dark:text-[#A3A8A3]">
-              Atur stok real-time, edit harga/jam pickup, atau publikasikan bag baru.
+              Atur stok real-time, promosikan bag berbasis klik (CPC), edit harga/jam pickup, atau publikasikan bag baru.
             </p>
             <button
               type="button"
@@ -1008,86 +1239,157 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           </div>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {displayListings.map((bag) => (
-              <div
-                key={bag.id}
-                className="flex flex-col justify-between gap-3 rounded-xl border border-[#E5E5E5] bg-white p-4 dark:border-[#2A2D2A] dark:bg-[#161816]"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <img
-                      src={bag.image}
-                      alt={bag.title}
-                      referrerPolicy="no-referrer"
-                      className="h-16 w-16 shrink-0 rounded-lg object-cover"
-                    />
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-full bg-[#F6F6F6] px-2 py-0.5 text-[10px] font-semibold text-[#1A1A1A] dark:bg-[#222522] dark:text-[#E5E5E5]">
-                          {bag.category}
+            {displayListings.map((bag) => {
+              const isTakenDown = bag.moderationStatus === 'taken_down';
+              const isActivelyPromoted = Boolean(bag.isPromoted) && !isTakenDown;
+              const dailyBudget = bag.adDailyBudget ?? 0;
+              const dailySpent = bag.adDailySpent ?? 0;
+              const clicksCount = bag.adClicksCount ?? 0;
+              const cpcBid = bag.adCpcBid ?? (bag.promotionTier === 'spotlight' ? 1000 : 500);
+              const budgetPct =
+                dailyBudget > 0 ? Math.min(100, Math.round((dailySpent / dailyBudget) * 100)) : 0;
+              const hasCampaignStats = isActivelyPromoted || dailyBudget > 0 || dailySpent > 0;
+
+              return (
+                <div
+                  key={bag.id}
+                  className={`flex flex-col justify-between gap-3 rounded-xl border bg-white p-4 dark:bg-[#161816] ${
+                    isActivelyPromoted
+                      ? 'border-[#FFB020]/60 dark:border-[#FFB020]/40'
+                      : 'border-[#E5E5E5] dark:border-[#2A2D2A]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <img
+                        src={bag.image}
+                        alt={bag.title}
+                        referrerPolicy="no-referrer"
+                        className="h-16 w-16 shrink-0 rounded-lg object-cover"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-full bg-[#F6F6F6] px-2 py-0.5 text-[10px] font-semibold text-[#1A1A1A] dark:bg-[#222522] dark:text-[#E5E5E5]">
+                            {bag.category}
+                          </span>
+                          <span className="rounded-full bg-[#06C167]/15 px-2 py-0.5 text-[10px] font-bold text-[#006D37] dark:text-[#06C167]">
+                            {bag.discountedPrice <= 0 || bag.discountPercent >= 100
+                              ? 'FREE'
+                              : `-${bag.discountPercent}%`}
+                          </span>
+                          {isTakenDown ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF0ED] px-2 py-0.5 text-[10px] font-bold text-[#B42318] dark:bg-[#3A1B18] dark:text-[#FCA5A5]">
+                              <ShieldAlert className="h-3 w-3" />
+                              Taken Down (Admin)
+                            </span>
+                          ) : isActivelyPromoted ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFB020] px-2 py-0.5 text-[10px] font-bold text-[#1A1A1A]">
+                              <Zap className="h-3 w-3" />
+                              {bag.promotionTier === 'spotlight' ? 'Spotlight' : 'Featured'} ·{' '}
+                              {formatRupiah(cpcBid)}/klik
+                            </span>
+                          ) : bag.adPauseReason === 'daily_budget_reached' ? (
+                            <span className="rounded-full bg-[#F6F6F6] px-2 py-0.5 text-[10px] font-bold text-[#9A5B00] dark:bg-[#222522] dark:text-[#FFB020]">
+                              Limit Harian Habis
+                            </span>
+                          ) : bag.adPauseReason === 'credit_depleted' ? (
+                            <span className="rounded-full bg-[#FFF0ED] px-2 py-0.5 text-[10px] font-bold text-[#B42318] dark:bg-[#3A1B18] dark:text-[#FCA5A5]">
+                              Saldo Iklan Habis
+                            </span>
+                          ) : null}
+                        </div>
+                        <h3 className="mt-1 truncate font-display text-sm font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                          {bag.title}
+                        </h3>
+                        <p className="text-xs text-[#6B6B6B] dark:text-[#A3A8A3]">
+                          {formatRupiah(bag.discountedPrice)} · {bag.pickupWindow}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {hasCampaignStats && dailyBudget > 0 && (
+                    <div className="rounded-lg bg-[#F6F6F6] px-3 py-2 text-[11px] dark:bg-[#1E211E]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[#1A1A1A] tabular-nums dark:text-[#F5F5F5]">
+                          Spend hari ini: {formatRupiah(dailySpent)} / {formatRupiah(dailyBudget)}
                         </span>
-                        <span className="rounded-full bg-[#06C167]/15 px-2 py-0.5 text-[10px] font-bold text-[#006D37] dark:text-[#06C167]">
-                          {bag.discountedPrice <= 0 || bag.discountPercent >= 100
-                            ? 'FREE'
-                            : `-${bag.discountPercent}%`}
+                        <span className="font-semibold text-[#6B6B6B] tabular-nums dark:text-[#A3A8A3]">
+                          {clicksCount} klik
                         </span>
                       </div>
-                      <h3 className="mt-1 truncate font-display text-sm font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
-                        {bag.title}
-                      </h3>
-                      <p className="text-xs text-[#6B6B6B] dark:text-[#A3A8A3]">
-                        {formatRupiah(bag.discountedPrice)} · {bag.pickupWindow}
-                      </p>
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E5E5E5] dark:bg-[#2E322E]">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            budgetPct >= 100 ? 'bg-[#FFB020]' : 'bg-[#06C167]'
+                          }`}
+                          style={{ width: `${budgetPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E5E5] pt-3 dark:border-[#2A2D2A]">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openPromoteModal(bag)}
+                        disabled={isTakenDown}
+                        className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                          isActivelyPromoted
+                            ? 'border border-[#FFB020] bg-[#FFB020]/15 text-[#9A5B00] hover:bg-[#FFB020]/25 dark:text-[#FFB020]'
+                            : 'bg-[#1A1A1A] text-white hover:bg-black dark:bg-[#06C167] dark:text-[#00210D] dark:hover:bg-[#05b05d]'
+                        }`}
+                      >
+                        <Megaphone className="h-3.5 w-3.5" />
+                        {isActivelyPromoted ? 'Kelola Promo' : 'Promote CPC'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => openEditBagModal(bag)}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#E5E5E5] bg-[#F6F6F6] px-2.5 text-xs font-semibold text-[#1A1A1A] hover:bg-[#EAE7E7] dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5] dark:hover:bg-[#272B27]"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onDeleteListing(bag.id);
+                          showToast(`"${bag.title}" dihapus dari daftar`);
+                        }}
+                        aria-label={`Hapus ${bag.title}`}
+                        className="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-[#E5E5E5] bg-white px-2.5 text-xs font-semibold text-[#6B6B6B] hover:border-[#F9C6BE] hover:bg-[#FFF0ED] hover:text-[#B42318] dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#A3A8A3] dark:hover:border-[#6E2D26] dark:hover:bg-[#3A1B18] dark:hover:text-[#FCA5A5]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-[#006D37] tabular-nums dark:text-[#06C167]">
+                        Stok: {bag.stock}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onAdjustStock(bag.id, -1)}
+                        disabled={bag.stock <= 0}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E5E5] bg-[#F6F6F6] font-bold text-[#1A1A1A] disabled:opacity-40 dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5]"
+                      >
+                        -
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onAdjustStock(bag.id, 1)}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E5E5] bg-[#F6F6F6] font-bold text-[#1A1A1A] dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5]"
+                      >
+                        +
+                      </button>
                     </div>
                   </div>
                 </div>
-
-                <div className="flex items-center justify-between gap-2 border-t border-[#E5E5E5] pt-3 dark:border-[#2A2D2A]">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => openEditBagModal(bag)}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#E5E5E5] bg-[#F6F6F6] px-2.5 text-xs font-semibold text-[#1A1A1A] hover:bg-[#EAE7E7] dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5] dark:hover:bg-[#272B27]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onDeleteListing(bag.id);
-                        showToast(`"${bag.title}" dihapus dari daftar`);
-                      }}
-                      aria-label={`Hapus ${bag.title}`}
-                      className="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-[#E5E5E5] bg-white px-2.5 text-xs font-semibold text-[#6B6B6B] hover:border-[#F9C6BE] hover:bg-[#FFF0ED] hover:text-[#B42318] dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#A3A8A3] dark:hover:border-[#6E2D26] dark:hover:bg-[#3A1B18] dark:hover:text-[#FCA5A5]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-[#006D37] tabular-nums dark:text-[#06C167]">
-                      Stok: {bag.stock}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onAdjustStock(bag.id, -1)}
-                      disabled={bag.stock <= 0}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E5E5] bg-[#F6F6F6] font-bold text-[#1A1A1A] disabled:opacity-40 dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5]"
-                    >
-                      -
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onAdjustStock(bag.id, 1)}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E5E5] bg-[#F6F6F6] font-bold text-[#1A1A1A] dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5]"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -1267,12 +1569,33 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   Net Merchant Settlement
                 </p>
                 <p className="mt-1 font-display text-lg font-bold text-[#006D37] tabular-nums dark:text-[#06C167]">
-                  {formatRupiah(settlementStats.netMerchantSettlement)}
+                  {formatRupiah(settlementStats.availableSettlement)}
                 </p>
                 <p className="mt-0.5 text-[11px] text-[#4C4546] dark:text-[#C8CDC8]">
-                  Siap cair ke {storeSettings.payoutChannel}
+                  {settlementAllocatedToAds > 0
+                    ? `Setelah top up Ad Credit -${formatRupiah(settlementAllocatedToAds)}`
+                    : `Siap cair ke ${storeSettings.payoutChannel}`}
                 </p>
               </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] px-3.5 py-2.5 text-xs dark:border-[#2E322E] dark:bg-[#1E211E]">
+              <div className="flex items-center gap-2">
+                <Megaphone className="h-4 w-4 text-[#006D37] dark:text-[#06C167]" />
+                <span className="text-[#4C4546] dark:text-[#C8CDC8]">
+                  Saldo Iklan aktif:{' '}
+                  <strong className="text-[#1A1A1A] tabular-nums dark:text-[#F5F5F5]">
+                    {formatRupiah(adCreditBalance)}
+                  </strong>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => openTopUpModal('topup')}
+                className="font-semibold text-[#006D37] hover:underline dark:text-[#06C167]"
+              >
+                Top Up / Lihat Riwayat
+              </button>
             </div>
           </div>
         </div>
@@ -1908,6 +2231,554 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 </p>
               ) : null}
             </div>
+          </div>
+        </div>
+      )}
+      {/* ==================== MODAL 3: PROMOTE SURPRISE BAG (CPC + DAILY CAP) ==================== */}
+      {promotingBag &&
+        (() => {
+          const liveBag = listings.find((l) => l.id === promotingBag.id) ?? promotingBag;
+          const pkg = PROMOTION_PACKAGES[promoTier];
+          const dailyBudget = Math.max(5000, Number(promoDailyBudgetInput) || 20000);
+          const dailySpent = liveBag.adDailySpent ?? 0;
+          const clicksCount = liveBag.adClicksCount ?? 0;
+          const maxClicksEstimate = Math.floor(dailyBudget / pkg.cpcPrice);
+          const remainingBudgetToday = Math.max(0, dailyBudget - dailySpent);
+          const dailySpentPct = Math.min(100, Math.round((dailySpent / dailyBudget) * 100));
+          const insufficientBalance = adCreditBalance < pkg.cpcPrice;
+          const dailyCapAlreadyReached = dailySpent + pkg.cpcPrice > dailyBudget;
+
+          return (
+            <div
+              className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+              onClick={() => setPromotingBag(null)}
+              role="dialog"
+              aria-modal="true"
+            >
+              <div
+                className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
+                  <div className="h-1.5 w-10 rounded-full bg-[#DCD9D9] dark:bg-[#3A3E3A]" />
+                </div>
+
+                <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-3.5 dark:border-[#2A2D2A]">
+                  <div className="flex items-center gap-2">
+                    <Megaphone className="h-5 w-5 text-[#006D37] dark:text-[#06C167]" />
+                    <h2 className="font-display text-base font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                      Promosi Berbasis Klik (CPC)
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPromotingBag(null)}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-[#6B6B6B] hover:bg-[#F6F6F6] dark:text-[#A3A8A3] dark:hover:bg-[#1E211E]"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <div className="flex-1 space-y-4 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                  {/* Selected Bag Preview */}
+                  <div className="flex items-center gap-3 rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] p-3 dark:border-[#2E322E] dark:bg-[#1E211E]">
+                    <img
+                      src={liveBag.image}
+                      alt={liveBag.title}
+                      className="h-12 w-12 shrink-0 rounded-lg object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-display text-sm font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                        {liveBag.title}
+                      </p>
+                      <p className="text-xs text-[#6B6B6B] dark:text-[#A3A8A3]">
+                        {formatRupiah(liveBag.discountedPrice)} · Stok: {liveBag.stock}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Active Campaign Controls + Live Click Simulator */}
+                  {liveBag.isPromoted ? (
+                    <div className="space-y-2.5 rounded-xl border border-[#FFB020]/60 bg-[#FFB020]/15 p-3.5 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-bold text-[#9A5B00] dark:text-[#FFB020]">
+                            Kampanye Aktif ·{' '}
+                            {PROMOTION_PACKAGES[liveBag.promotionTier ?? 'featured'].label}
+                          </p>
+                          <p className="text-[11px] text-[#4C4546] dark:text-[#C8CDC8]">
+                            Terpakai hari ini:{' '}
+                            <strong className="tabular-nums">
+                              {formatRupiah(dailySpent)} / {formatRupiah(liveBag.adDailyBudget ?? 20000)}
+                            </strong>{' '}
+                            ({clicksCount} klik)
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleStopPromotion(liveBag)}
+                          className="shrink-0 rounded-lg border border-[#E5E5E5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#B42318] hover:bg-[#FFF0ED] dark:border-[#3A3E3A] dark:bg-[#161816] dark:text-[#FCA5A5]"
+                        >
+                          Stop Promo
+                        </button>
+                      </div>
+
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/70 dark:bg-[#2A2D2A]">
+                        <div
+                          className="h-full rounded-full bg-[#FFB020] transition-all"
+                          style={{
+                            width: `${Math.min(
+                              100,
+                              Math.round(
+                                (dailySpent / Math.max(1, liveBag.adDailyBudget ?? 20000)) * 100
+                              )
+                            )}%`,
+                          }}
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleTriggerSimulatedClick(liveBag)}
+                        className="min-h-[36px] w-full rounded-lg border border-[#FFB020] bg-white px-3 text-xs font-bold text-[#9A5B00] hover:bg-[#FFF9ED] dark:bg-[#161816] dark:text-[#FFB020]"
+                      >
+                        Simulasi +1 Klik Konsumen (-
+                        {formatRupiah(
+                          liveBag.adCpcBid ??
+                            (liveBag.promotionTier === 'spotlight' ? 1000 : 500)
+                        )}
+                        )
+                      </button>
+                    </div>
+                  ) : liveBag.adPauseReason === 'daily_budget_reached' ? (
+                    <div className="rounded-xl border border-[#FFB020]/50 bg-[#FFB020]/10 p-3 text-xs">
+                      <p className="font-bold text-[#9A5B00] dark:text-[#FFB020]">
+                        Limit Budget Harian Tercapai ({formatRupiah(dailySpent)} /{' '}
+                        {formatRupiah(liveBag.adDailyBudget ?? 20000)})
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#4C4546] dark:text-[#C8CDC8]">
+                        Iklan otomatis berhenti untuk hari ini. Naikkan batas harian di bawah jika ingin lanjut tayang hari ini.
+                      </p>
+                    </div>
+                  ) : null}
+
+                  {/* Current Ad Credit Bar */}
+                  <div className="flex items-center justify-between rounded-xl border border-[#06C167]/35 bg-[#06C167]/10 px-3.5 py-2.5">
+                    <div>
+                      <p className="text-[11px] font-semibold text-[#006D37] dark:text-[#06C167]">
+                        Saldo Iklan Tersedia
+                      </p>
+                      <p className="font-display text-base font-bold text-[#1A1A1A] tabular-nums dark:text-[#F5F5F5]">
+                        {formatRupiah(adCreditBalance)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openTopUpModal('topup')}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#06C167] px-3 text-xs font-bold text-[#00210D] hover:bg-[#05b05d]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Top Up
+                    </button>
+                  </div>
+
+                  {/* Tier Selection (CPC Bid) */}
+                  <div>
+                    <p className="mb-2 text-xs font-semibold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                      1. Pilih Biaya per Klik (CPC)
+                    </p>
+                    <div className="space-y-2">
+                      {(['featured', 'spotlight'] as PromotionTier[]).map((tierKey) => {
+                        const itemPkg = PROMOTION_PACKAGES[tierKey];
+                        const selected = promoTier === tierKey;
+                        return (
+                          <button
+                            key={tierKey}
+                            type="button"
+                            onClick={() => setPromoTier(tierKey)}
+                            className={`w-full rounded-xl border p-3.5 text-left transition-colors ${
+                              selected
+                                ? 'border-black bg-[#F6F6F6] ring-1 ring-black dark:border-[#06C167] dark:bg-[#1E211E] dark:ring-[#06C167]'
+                                : 'border-[#E5E5E5] bg-white hover:bg-[#FAFAFA] dark:border-[#2E322E] dark:bg-[#161816] dark:hover:bg-[#1C1F1C]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="font-display text-sm font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                                  {itemPkg.label}
+                                </span>
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                    tierKey === 'spotlight'
+                                      ? 'bg-[#FFB020] text-[#1A1A1A]'
+                                      : 'bg-[#06C167]/20 text-[#006D37] dark:text-[#06C167]'
+                                  }`}
+                                >
+                                  {itemPkg.badge}
+                                </span>
+                              </div>
+                              <span className="font-display text-xs font-bold text-[#1A1A1A] tabular-nums dark:text-[#F5F5F5]">
+                                {formatRupiah(itemPkg.cpcPrice)}/klik
+                              </span>
+                            </div>
+                            <p className="mt-1 text-[11px] leading-relaxed text-[#6B6B6B] dark:text-[#A3A8A3]">
+                              {itemPkg.desc}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Daily Spend Cap */}
+                  <div>
+                    <label className="mb-2 block text-xs font-semibold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                      2. Batas Pengeluaran Maksimal per Hari
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {DAILY_BUDGET_PRESETS.map((preset) => {
+                        const active = Number(promoDailyBudgetInput) === preset;
+                        return (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setPromoDailyBudgetInput(String(preset))}
+                            className={`rounded-xl border px-3 py-2 text-left transition-colors ${
+                              active
+                                ? 'border-black bg-black text-white dark:border-white dark:bg-white dark:text-[#0D0E0D]'
+                                : 'border-[#E5E5E5] bg-[#F6F6F6] text-[#1A1A1A] hover:bg-[#EAE7E7] dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5]'
+                            }`}
+                          >
+                            <p className="font-display text-xs font-bold tabular-nums">
+                              {formatRupiah(preset)}/hari
+                            </p>
+                            <p
+                              className={`text-[10px] tabular-nums ${
+                                active
+                                  ? 'text-white/80 dark:text-[#0D0E0D]/80'
+                                  : 'text-[#6B6B6B] dark:text-[#A3A8A3]'
+                              }`}
+                            >
+                              Maks {Math.floor(preset / pkg.cpcPrice)} klik/hari
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <input
+                      type="number"
+                      min={5000}
+                      step={5000}
+                      value={promoDailyBudgetInput}
+                      onChange={(e) => setPromoDailyBudgetInput(e.target.value)}
+                      placeholder="Atur batas harian custom (min Rp 5.000)"
+                      className="mt-2.5 h-11 w-full rounded-lg border border-[#E5E5E5] bg-[#F6F6F6] px-3 text-sm font-semibold text-[#1A1A1A] tabular-nums focus:border-black focus:bg-white focus:outline-none dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5] dark:focus:border-[#06C167]"
+                    />
+                  </div>
+
+                  {/* Summary & Activation */}
+                  <div className="space-y-3 border-t border-[#E5E5E5] pt-3 dark:border-[#2A2D2A]">
+                    <div className="space-y-1.5 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-[#6B6B6B] dark:text-[#A3A8A3]">
+                          Biaya saat ini di muka
+                        </span>
+                        <span className="font-display font-bold text-[#006D37] dark:text-[#06C167]">
+                          Rp 0 (Bayar per klik)
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[#6B6B6B] dark:text-[#A3A8A3]">
+                          Estimasi klik maksimal hari ini
+                        </span>
+                        <span className="font-bold text-[#1A1A1A] tabular-nums dark:text-[#F5F5F5]">
+                          ±{maxClicksEstimate} klik ({formatRupiah(pkg.cpcPrice)}/klik)
+                        </span>
+                      </div>
+                      {dailySpent > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-[#6B6B6B] dark:text-[#A3A8A3]">
+                            Sisa limit harian hari ini ({dailySpentPct}% terpakai)
+                          </span>
+                          <span className="font-bold text-[#1A1A1A] tabular-nums dark:text-[#F5F5F5]">
+                            {formatRupiah(remainingBudgetToday)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {insufficientBalance ? (
+                      <button
+                        type="button"
+                        onClick={() => openTopUpModal('topup', dailyBudget)}
+                        className="min-h-[46px] w-full rounded-xl bg-[#FFB020] font-display text-xs font-bold text-[#1A1A1A] hover:bg-[#f0a51a]"
+                      >
+                        Saldo Kurang · Top Up Saldo Iklan Dulu
+                      </button>
+                    ) : dailyCapAlreadyReached ? (
+                      <p className="rounded-xl bg-[#FFF0ED] p-3 text-center text-xs font-semibold text-[#B42318] dark:bg-[#3A1B18] dark:text-[#FCA5A5]">
+                        Spend hari ini ({formatRupiah(dailySpent)}) sudah mencapai batas{' '}
+                        {formatRupiah(dailyBudget)}. Naikkan batas harian untuk lanjut.
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleConfirmPromote}
+                        className="min-h-[46px] w-full rounded-xl bg-[#06C167] font-display text-sm font-bold text-[#00210D] hover:bg-[#05b05d]"
+                      >
+                        {liveBag.isPromoted
+                          ? `Simpan Limit ${formatRupiah(dailyBudget)}/hari`
+                          : `Aktifkan Promo · Limit ${formatRupiah(dailyBudget)}/hari`}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+      {/* ==================== MODAL 4: TOP UP AD CREDIT & TRANSACTION LEDGER ==================== */}
+      {showTopUpModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+          onClick={() => setShowTopUpModal(false)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
+              <div className="h-1.5 w-10 rounded-full bg-[#DCD9D9] dark:bg-[#3A3E3A]" />
+            </div>
+
+            <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-3.5 dark:border-[#2A2D2A]">
+              <div className="flex items-center gap-2">
+                <Wallet className="h-5 w-5 text-[#006D37] dark:text-[#06C167]" />
+                <h2 className="font-display text-base font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                  Saldo Iklan (Ad Credit)
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTopUpModal(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#6B6B6B] hover:bg-[#F6F6F6] dark:text-[#A3A8A3] dark:hover:bg-[#1E211E]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Modal Sub-tabs */}
+            <div className="grid grid-cols-2 border-b border-[#E5E5E5] px-5 pt-2 dark:border-[#2A2D2A]">
+              <button
+                type="button"
+                onClick={() => setTopUpModalTab('topup')}
+                className={`border-b-2 pb-2.5 text-xs font-bold transition-colors ${
+                  topUpModalTab === 'topup'
+                    ? 'border-[#06C167] text-[#1A1A1A] dark:text-[#F5F5F5]'
+                    : 'border-transparent text-[#6B6B6B] dark:text-[#A3A8A3]'
+                }`}
+              >
+                Top Up Saldo
+              </button>
+              <button
+                type="button"
+                onClick={() => setTopUpModalTab('history')}
+                className={`border-b-2 pb-2.5 text-xs font-bold transition-colors ${
+                  topUpModalTab === 'history'
+                    ? 'border-[#06C167] text-[#1A1A1A] dark:text-[#F5F5F5]'
+                    : 'border-transparent text-[#6B6B6B] dark:text-[#A3A8A3]'
+                }`}
+              >
+                Riwayat ({adTransactions.length})
+              </button>
+            </div>
+
+            {topUpModalTab === 'topup' ? (
+              <form
+                onSubmit={handleConfirmTopUp}
+                className="flex-1 space-y-4 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+              >
+                <div className="rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] p-3.5 dark:border-[#2E322E] dark:bg-[#1E211E]">
+                  <p className="text-[11px] font-medium text-[#6B6B6B] dark:text-[#A3A8A3]">
+                    Saldo Iklan Saat Ini
+                  </p>
+                  <p className="mt-0.5 font-display text-xl font-bold text-[#006D37] tabular-nums dark:text-[#06C167]">
+                    {formatRupiah(adCreditBalance)}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-xs font-semibold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                    Pilih Nominal Top Up
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {AD_TOPUP_PRESETS.map((preset) => {
+                      const active = Number(topUpAmount) === preset;
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setTopUpAmount(String(preset))}
+                          className={`min-h-[40px] rounded-xl border px-3 text-xs font-bold tabular-nums transition-colors ${
+                            active
+                              ? 'border-black bg-black text-white dark:border-white dark:bg-white dark:text-[#0D0E0D]'
+                              : 'border-[#E5E5E5] bg-[#F6F6F6] text-[#1A1A1A] hover:bg-[#EAE7E7] dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5]'
+                          }`}
+                        >
+                          {formatRupiah(preset)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <input
+                    type="number"
+                    min={10000}
+                    step={5000}
+                    value={topUpAmount}
+                    onChange={(e) => setTopUpAmount(e.target.value)}
+                    placeholder="Nominal custom (min Rp 10.000)"
+                    className="mt-2.5 h-11 w-full rounded-lg border border-[#E5E5E5] bg-[#F6F6F6] px-3 text-sm font-semibold text-[#1A1A1A] tabular-nums focus:border-black focus:bg-white focus:outline-none dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5] dark:focus:border-[#06C167]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-xs font-semibold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                    Metode Pembayaran
+                  </label>
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setTopUpMethod('gopay')}
+                      className={`flex w-full items-center justify-between rounded-xl border p-3 text-left transition-colors ${
+                        topUpMethod === 'gopay'
+                          ? 'border-black bg-[#F6F6F6] ring-1 ring-black dark:border-[#06C167] dark:bg-[#1E211E] dark:ring-[#06C167]'
+                          : 'border-[#E5E5E5] bg-white dark:border-[#2E322E] dark:bg-[#161816]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <BrandLogo brand="gopay" size="sm" />
+                        <div>
+                          <p className="font-display text-xs font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                            GoPay
+                          </p>
+                          <p className="text-[11px] text-[#6B6B6B] dark:text-[#A3A8A3]">
+                            Saldo langsung masuk otomatis
+                          </p>
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-[#06C167]/15 px-2 py-0.5 text-[10px] font-bold text-[#006D37] dark:text-[#06C167]">
+                        Instan
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setTopUpMethod('shopeepay')}
+                      className={`flex w-full items-center justify-between rounded-xl border p-3 text-left transition-colors ${
+                        topUpMethod === 'shopeepay'
+                          ? 'border-black bg-[#F6F6F6] ring-1 ring-black dark:border-[#06C167] dark:bg-[#1E211E] dark:ring-[#06C167]'
+                          : 'border-[#E5E5E5] bg-white dark:border-[#2E322E] dark:bg-[#161816]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <BrandLogo brand="shopeepay" size="sm" />
+                        <div>
+                          <p className="font-display text-xs font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                            ShopeePay
+                          </p>
+                          <p className="text-[11px] text-[#6B6B6B] dark:text-[#A3A8A3]">
+                            Saldo langsung masuk otomatis
+                          </p>
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-[#06C167]/15 px-2 py-0.5 text-[10px] font-bold text-[#006D37] dark:text-[#06C167]">
+                        Instan
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setTopUpMethod('settlement')}
+                      className={`flex w-full items-center justify-between rounded-xl border p-3 text-left transition-colors ${
+                        topUpMethod === 'settlement'
+                          ? 'border-black bg-[#F6F6F6] ring-1 ring-black dark:border-[#06C167] dark:bg-[#1E211E] dark:ring-[#06C167]'
+                          : 'border-[#E5E5E5] bg-white dark:border-[#2E322E] dark:bg-[#161816]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#06C167]/15 text-[#006D37] dark:text-[#06C167]">
+                          <Banknote className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <p className="font-display text-xs font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                            Potong Net Settlement
+                          </p>
+                          <p className="text-[11px] text-[#6B6B6B] tabular-nums dark:text-[#A3A8A3]">
+                            Tersedia: {formatRupiah(settlementStats.availableSettlement)}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+
+                {topUpMethod === 'settlement' &&
+                  (Number(topUpAmount) || 0) > settlementStats.availableSettlement && (
+                    <p className="text-xs font-medium text-[#B42318] dark:text-[#FCA5A5]">
+                      Nominal melebihi saldo Net Settlement yang tersedia. Pilih GoPay/ShopeePay atau kurangi nominal.
+                    </p>
+                  )}
+
+                <button
+                  type="submit"
+                  disabled={
+                    (Number(topUpAmount) || 0) < 10000 ||
+                    (topUpMethod === 'settlement' &&
+                      (Number(topUpAmount) || 0) > settlementStats.availableSettlement)
+                  }
+                  className="min-h-[46px] w-full rounded-xl bg-[#06C167] font-display text-sm font-bold text-[#00210D] hover:bg-[#05b05d] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Top Up {formatRupiah(Math.max(0, Number(topUpAmount) || 0))}
+                </button>
+              </form>
+            ) : (
+              <div className="flex-1 space-y-2.5 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                {adTransactions.length === 0 ? (
+                  <p className="py-8 text-center text-xs text-[#6B6B6B] dark:text-[#A3A8A3]">
+                    Belum ada riwayat transaksi Saldo Iklan.
+                  </p>
+                ) : (
+                  adTransactions.map((tx) => (
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] p-3 dark:border-[#2E322E] dark:bg-[#1E211E]"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-display text-xs font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                          {tx.title}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#6B6B6B] dark:text-[#A3A8A3]">
+                          {tx.method} · {tx.createdAt}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 font-display text-xs font-bold tabular-nums ${
+                          tx.type === 'topup'
+                            ? 'text-[#006D37] dark:text-[#06C167]'
+                            : 'text-[#9A5B00] dark:text-[#FFB020]'
+                        }`}
+                      >
+                        {tx.type === 'topup' ? '+' : '-'}
+                        {formatRupiah(tx.amount)}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
