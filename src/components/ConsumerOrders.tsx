@@ -276,7 +276,7 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
                   }
                 }}
                 aria-label={`View details for ${order.listingTitle} (${order.id})`}
-                className={`group flex cursor-pointer flex-col justify-between rounded-2xl border bg-white p-3.5 text-left transition-all hover:border-[#1A1A1A]/30 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06C167] sm:p-4 dark:bg-[#161816] dark:hover:border-[#454A45] ${
+                className={`group flex cursor-pointer flex-col justify-between rounded-2xl border bg-white p-3.5 text-left transition-[transform,border-color] duration-150 ease-out hover:border-[#1A1A1A]/30 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06C167] sm:p-4 dark:bg-[#161816] dark:hover:border-[#454A45] ${
                   isHighlighted
                     ? 'border-[#06C167] ring-2 ring-[#06C167]/30'
                     : 'border-[#E5E5E5] dark:border-[#2A2D2A]'
@@ -335,7 +335,7 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
                         e.stopPropagation();
                         openTicket(order);
                       }}
-                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg bg-black px-3.5 font-display text-xs font-semibold text-white hover:bg-[#1B1B1B] sm:w-auto dark:bg-white dark:text-[#0D0E0D] dark:hover:bg-[#E5E5E5]"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg bg-black px-3.5 font-display text-xs font-semibold text-white transition-[transform,background-color] duration-150 ease-out hover:bg-[#1B1B1B] active:scale-[0.98] sm:w-auto dark:bg-white dark:text-[#0D0E0D] dark:hover:bg-[#E5E5E5]"
                     >
                       <QrCode className="h-4 w-4" />
                       Show QR Ticket
@@ -380,7 +380,7 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
           <button
             type="button"
             onClick={onExploreHome}
-            className="mt-5 min-h-[44px] rounded-lg bg-black px-5 py-2.5 font-display text-sm font-semibold text-white dark:bg-[#06C167] dark:text-[#00210D] dark:hover:bg-[#05b05d]"
+            className="mt-5 min-h-[44px] rounded-lg bg-black px-5 py-2.5 font-display text-sm font-semibold text-white transition-[transform,background-color] duration-150 ease-out active:scale-[0.98] dark:bg-[#06C167] dark:text-[#00210D] dark:hover:bg-[#05b05d]"
           >
             Browse Surplus Food
           </button>
@@ -390,14 +390,14 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
       {/* Order Detail Sheet / Modal */}
       {detailOrder && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+          className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
           onClick={() => setDetailOrder(null)}
           role="dialog"
           aria-modal="true"
           aria-label="Order Details"
         >
           <div
-            className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white shadow-[0_8px_28px_rgba(0,0,0,0.22)] sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+            className="animate-sheet-up max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white shadow-[0_8px_28px_rgba(0,0,0,0.22)] sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
@@ -736,7 +736,7 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
                     <button
                       type="button"
                       onClick={() => openTicket(detailOrder)}
-                      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-black px-4 font-display text-sm font-semibold text-white hover:bg-[#1B1B1B] dark:bg-[#06C167] dark:text-[#00210D] dark:hover:bg-[#05b05d]"
+                      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-black px-4 font-display text-sm font-semibold text-white transition-[transform,background-color] duration-150 ease-out hover:bg-[#1B1B1B] active:scale-[0.98] dark:bg-[#06C167] dark:text-[#00210D] dark:hover:bg-[#05b05d]"
                     >
                       <QrCode className="h-4.5 w-4.5" />
                       Show Pickup QR Ticket
@@ -760,7 +760,7 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
                       setDetailOrder(null);
                       onSelectListing(target);
                     }}
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-black px-4 font-display text-sm font-semibold text-white hover:bg-[#1B1B1B] dark:bg-[#06C167] dark:text-[#00210D] dark:hover:bg-[#05b05d]"
+                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-black px-4 font-display text-sm font-semibold text-white transition-[transform,background-color] duration-150 ease-out hover:bg-[#1B1B1B] active:scale-[0.98] dark:bg-[#06C167] dark:text-[#00210D] dark:hover:bg-[#05b05d]"
                   >
                     <RotateCcw className="h-4 w-4" />
                     Order Again ({matchedListing.stock} left)
@@ -772,7 +772,7 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
                       setDetailOrder(null);
                       onExploreHome();
                     }}
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-black px-4 font-display text-sm font-semibold text-white hover:bg-[#1B1B1B] dark:bg-[#06C167] dark:text-[#00210D] dark:hover:bg-[#05b05d]"
+                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-black px-4 font-display text-sm font-semibold text-white transition-[transform,background-color] duration-150 ease-out hover:bg-[#1B1B1B] active:scale-[0.98] dark:bg-[#06C167] dark:text-[#00210D] dark:hover:bg-[#05b05d]"
                   >
                     <Sparkles className="h-4 w-4" />
                     Browse More Surplus Food
@@ -798,14 +798,14 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
       {/* QR Verification Ticket Modal */}
       {ticketOrder && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+          className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
           onClick={() => setTicketOrder(null)}
           role="dialog"
           aria-modal="true"
           aria-label="Pickup Verification Ticket"
         >
           <div
-            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-[0_4px_16px_rgba(0,0,0,0.2)] sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+            className="animate-sheet-up max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-[0_4px_16px_rgba(0,0,0,0.2)] sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">

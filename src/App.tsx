@@ -1032,7 +1032,7 @@ export default function App() {
       </div>
 
       {/* Desktop Top Navigation Bar (clean 3-zone contract) */}
-      <header className="sticky top-0 z-30 hidden border-b border-[#E5E5E5] bg-white/95 backdrop-blur-md dark:border-[#262926] dark:bg-[#141614]/95 md:block">
+      <header className="sticky top-0 z-30 hidden border-b border-[#E5E5E5] bg-white/98 dark:border-[#262926] dark:bg-[#141614]/98 md:block">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-6">
           <button
             type="button"
@@ -1068,7 +1068,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab('orders')}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-black px-4 font-display text-xs font-semibold text-white whitespace-nowrap shrink-0 hover:bg-[#1B1B1B] dark:bg-[#1E211E] dark:border dark:border-[#2E322E] dark:hover:bg-[#272B27]"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-black px-4 font-display text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-[transform,background-color] duration-150 ease-out hover:bg-[#1B1B1B] active:scale-[0.98] dark:bg-[#1E211E] dark:border dark:border-[#2E322E] dark:hover:bg-[#272B27]"
           >
             <ShoppingBag className="h-4 w-4 text-[#06C167]" />
             <span>Active Pickups ({activeOrdersCount})</span>
@@ -1179,7 +1179,7 @@ export default function App() {
       {/* Mobile Fixed Bottom Navigation (Home, Search, Explore, Orders, Profile) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed right-0 bottom-0 left-0 z-40 border-t border-[#E5E5E5] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-[#262926] dark:bg-[#141614]/95 md:hidden"
+        className="fixed right-0 bottom-0 left-0 z-40 border-t border-[#E5E5E5] bg-white/98 pb-[env(safe-area-inset-bottom)] dark:border-[#262926] dark:bg-[#141614]/98 md:hidden"
       >
         <div className="grid h-16 grid-cols-5 items-center">
           {navItems.map((item) => {
@@ -1193,7 +1193,7 @@ export default function App() {
                   setActiveTab(item.id);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className={`relative flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 transition-colors ${
+                className={`relative flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 transition-[transform,color] duration-150 ease-out active:scale-95 ${
                   active
                     ? 'text-black dark:text-white'
                     : 'text-[#6B6B6B] dark:text-[#9CA39E]'

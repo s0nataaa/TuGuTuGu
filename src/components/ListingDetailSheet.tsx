@@ -41,14 +41,14 @@ export const ListingDetailSheet: React.FC<ListingDetailSheetProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+      className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={listing.title}
     >
       <div
-        className="relative flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_4px_16px_rgba(0,0,0,0.18)] sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+        className="animate-sheet-up relative flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_4px_16px_rgba(0,0,0,0.18)] sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top drag handle for mobile */}
@@ -228,7 +228,7 @@ export const ListingDetailSheet: React.FC<ListingDetailSheetProps> = ({
             type="button"
             disabled={isSoldOut}
             onClick={() => onStartAction(listing)}
-            className={`inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-lg px-4 font-display text-sm font-semibold whitespace-nowrap transition-transform active:scale-[0.98] sm:max-w-[240px] sm:px-5 sm:text-base ${
+            className={`inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-lg px-4 font-display text-sm font-semibold whitespace-nowrap transition-[transform,background-color] duration-150 ease-out active:scale-[0.98] sm:max-w-[240px] sm:px-5 sm:text-base ${
               isSoldOut
                 ? 'cursor-not-allowed bg-[#E5E5E5] text-[#9A9A9A] dark:bg-[#232623] dark:text-[#6B7280]'
                 : isFree

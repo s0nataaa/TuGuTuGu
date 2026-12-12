@@ -271,12 +271,12 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
   if (isFree) {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+        className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
         role="dialog"
         aria-modal="true"
         aria-label="Free Food Claim"
       >
-        <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_4px_16px_rgba(0,0,0,0.18)] sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]">
+        <div className="animate-sheet-up flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_4px_16px_rgba(0,0,0,0.18)] sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]">
           <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
             <div className="h-1.5 w-10 rounded-full bg-[#DCD9D9] dark:bg-[#3A3E3A]" />
           </div>
@@ -416,7 +416,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
             ) : (
               createdOrder && (
                 <div className="flex flex-col items-center text-center">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#06C167] text-[#00210D]">
+                  <div className="animate-success-pop flex h-12 w-12 items-center justify-center rounded-full bg-[#06C167] text-[#00210D]">
                     <CheckCircle2 className="h-7 w-7" />
                   </div>
                   <h3 className="mt-3 font-display text-xl font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
@@ -468,7 +468,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                 type="button"
                 disabled={freeClaiming}
                 onClick={handleConfirmFreeClaim}
-                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-lg bg-[#06C167] px-5 font-display text-base font-bold text-[#00210D] transition-colors hover:bg-[#05b05d] disabled:opacity-60"
+                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-lg bg-[#06C167] px-5 font-display text-base font-bold text-[#00210D] transition-[transform,background-color] duration-150 ease-out hover:bg-[#05b05d] active:scale-[0.98] disabled:opacity-60"
               >
                 {freeClaiming ? (
                   <>
@@ -483,7 +483,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
               <button
                 type="button"
                 onClick={() => createdOrder && onViewMyOrder(createdOrder.id)}
-                className="flex min-h-[50px] w-full items-center justify-center rounded-lg bg-black px-5 font-display text-base font-semibold text-white hover:bg-[#1B1B1B] dark:bg-white dark:text-[#0D0E0D] dark:hover:bg-[#E5E5E5]"
+                className="flex min-h-[50px] w-full items-center justify-center rounded-lg bg-black px-5 font-display text-base font-semibold text-white transition-[transform,background-color] duration-150 ease-out hover:bg-[#1B1B1B] active:scale-[0.98] dark:bg-white dark:text-[#0D0E0D] dark:hover:bg-[#E5E5E5]"
               >
                 View My Order
               </button>
@@ -505,12 +505,12 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+      className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
       role="dialog"
       aria-modal="true"
       aria-label="Checkout Flow"
     >
-      <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_4px_16px_rgba(0,0,0,0.18)] sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]">
+      <div className="animate-sheet-up flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_4px_16px_rgba(0,0,0,0.18)] sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]">
         <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
           <div className="h-1.5 w-10 rounded-full bg-[#DCD9D9] dark:bg-[#3A3E3A]" />
         </div>
@@ -941,7 +941,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                                 setEwalletProvider(provider.id);
                               }
                             }}
-                            className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-left transition-all ${
+                            className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-left transition-[transform,background-color,border-color] duration-150 ease-out active:scale-[0.98] ${
                               lockedBySponsor
                                 ? 'cursor-not-allowed border-[#E5E5E5] bg-[#F6F6F6] opacity-45 dark:border-[#262926] dark:bg-[#141614]'
                                 : active
@@ -1079,7 +1079,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                     <button
                       type="button"
                       onClick={handleRetryPayment}
-                      className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-black font-display text-sm font-semibold text-white hover:bg-[#1B1B1B] dark:bg-white dark:text-[#0D0E0D] dark:hover:bg-[#E5E5E5]"
+                      className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-black font-display text-sm font-semibold text-white transition-[transform,background-color] duration-150 ease-out hover:bg-[#1B1B1B] active:scale-[0.98] dark:bg-white dark:text-[#0D0E0D] dark:hover:bg-[#E5E5E5]"
                     >
                       <RefreshCw className="h-4 w-4" />
                       Retry Payment ({ewalletProvider})
@@ -1103,7 +1103,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
 
               {processState === 'success' && (
                 <>
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#06C167] text-[#00210D]">
+                  <div className="animate-success-pop flex h-16 w-16 items-center justify-center rounded-full bg-[#06C167] text-[#00210D]">
                     <CheckCircle2 className="h-9 w-9" />
                   </div>
                   <h3 className="mt-4 font-display text-xl font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
@@ -1135,7 +1135,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
 
               {processState === 'cod_pending' && (
                 <>
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#FFB020]/25 text-[#9A5B00] dark:text-[#FFB020]">
+                  <div className="animate-success-pop flex h-16 w-16 items-center justify-center rounded-full bg-[#FFB020]/25 text-[#9A5B00] dark:text-[#FFB020]">
                     <Banknote className="h-8 w-8" />
                   </div>
                   <span className="mt-4 rounded-full bg-[#FFB020] px-3 py-1 text-xs font-bold text-[#1A1A1A]">
@@ -1173,7 +1173,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
           {/* STEP 5: ORDER CONFIRMATION + QR CODE */}
           {paidStep === 5 && createdOrder && (
             <div className="flex flex-col items-center text-center">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#06C167]/15 px-3 py-1 text-xs font-bold text-[#006D37] dark:text-[#06C167]">
+              <div className="animate-success-pop inline-flex items-center gap-1.5 rounded-full bg-[#06C167]/15 px-3 py-1 text-xs font-bold text-[#006D37] dark:text-[#06C167]">
                 <ShieldCheck className="h-4 w-4" />
                 Order Confirmed
               </div>
@@ -1243,7 +1243,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
             <button
               type="button"
               onClick={() => setPaidStep(2)}
-              className="flex min-h-[50px] w-full items-center justify-center rounded-lg bg-black font-display text-base font-semibold text-white hover:bg-[#1B1B1B] dark:bg-white dark:text-[#0D0E0D] dark:hover:bg-[#E5E5E5]"
+              className="flex min-h-[50px] w-full items-center justify-center rounded-lg bg-black font-display text-base font-semibold text-white transition-[transform,background-color] duration-150 ease-out hover:bg-[#1B1B1B] active:scale-[0.98] dark:bg-white dark:text-[#0D0E0D] dark:hover:bg-[#E5E5E5]"
             >
               Continue to Order Summary
             </button>
@@ -1253,7 +1253,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
             <button
               type="button"
               onClick={() => setPaidStep(3)}
-              className="flex min-h-[50px] w-full items-center justify-center rounded-lg bg-black font-display text-base font-semibold text-white hover:bg-[#1B1B1B] dark:bg-white dark:text-[#0D0E0D] dark:hover:bg-[#E5E5E5]"
+              className="flex min-h-[50px] w-full items-center justify-center rounded-lg bg-black font-display text-base font-semibold text-white transition-[transform,background-color] duration-150 ease-out hover:bg-[#1B1B1B] active:scale-[0.98] dark:bg-white dark:text-[#0D0E0D] dark:hover:bg-[#E5E5E5]"
             >
               Select Payment Method
             </button>
@@ -1265,7 +1265,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
               onClick={
                 paymentMethod === 'ewallet' ? handleStartEwalletPayment : handleConfirmCod
               }
-              className={`flex min-h-[50px] w-full items-center justify-center rounded-lg font-display text-base font-bold transition-colors ${
+              className={`flex min-h-[50px] w-full items-center justify-center rounded-lg font-display text-base font-bold transition-[transform,background-color] duration-150 ease-out active:scale-[0.98] ${
                 paymentMethod === 'ewallet'
                   ? 'bg-[#06C167] text-[#00210D] hover:bg-[#05b05d]'
                   : 'bg-black text-white hover:bg-[#1B1B1B] dark:bg-white dark:text-[#0D0E0D] dark:hover:bg-[#E5E5E5]'
@@ -1281,7 +1281,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
             <button
               type="button"
               onClick={() => setPaidStep(5)}
-              className="flex min-h-[50px] w-full items-center justify-center rounded-lg bg-[#06C167] font-display text-base font-bold text-[#00210D] hover:bg-[#05b05d]"
+              className="flex min-h-[50px] w-full items-center justify-center rounded-lg bg-[#06C167] font-display text-base font-bold text-[#00210D] transition-[transform,background-color] duration-150 ease-out hover:bg-[#05b05d] active:scale-[0.98]"
             >
               Generate Pickup QR Code
             </button>
@@ -1291,7 +1291,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
             <button
               type="button"
               onClick={() => onViewMyOrder(createdOrder.id)}
-              className="flex min-h-[50px] w-full items-center justify-center rounded-lg bg-black font-display text-base font-semibold text-white hover:bg-[#1B1B1B] dark:bg-white dark:text-[#0D0E0D] dark:hover:bg-[#E5E5E5]"
+              className="flex min-h-[50px] w-full items-center justify-center rounded-lg bg-black font-display text-base font-semibold text-white transition-[transform,background-color] duration-150 ease-out hover:bg-[#1B1B1B] active:scale-[0.98] dark:bg-white dark:text-[#0D0E0D] dark:hover:bg-[#E5E5E5]"
             >
               View My Order
             </button>

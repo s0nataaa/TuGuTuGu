@@ -56,7 +56,7 @@ export const ConsumerImpact: React.FC<ConsumerImpactProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] px-3.5 text-xs font-semibold text-[#1A1A1A] transition-colors hover:bg-[#EAE7E7] dark:border-[#2A2D2A] dark:bg-[#161816] dark:text-[#F5F5F5] dark:hover:bg-[#1E211E]"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] px-3.5 text-xs font-semibold text-[#1A1A1A] transition-[transform,background-color] duration-150 ease-out hover:bg-[#EAE7E7] active:scale-[0.98] dark:border-[#2A2D2A] dark:bg-[#161816] dark:text-[#F5F5F5] dark:hover:bg-[#1E211E]"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Kembali</span>
@@ -90,7 +90,7 @@ export const ConsumerImpact: React.FC<ConsumerImpactProps> = ({
           <button
             type="button"
             onClick={onOpenVipHub}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#06C167] px-4 font-display text-xs font-bold text-[#00210D] transition-colors hover:bg-[#05b05d]"
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#06C167] px-4 font-display text-xs font-bold text-[#00210D] transition-[transform,background-color] duration-150 ease-out hover:bg-[#05b05d] active:scale-[0.98]"
           >
             <span>Lihat Paket VIP</span>
             <ArrowRight className="h-3.5 w-3.5" />

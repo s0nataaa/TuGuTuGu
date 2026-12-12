@@ -1320,7 +1320,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       </div>
                       <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E5E5E5] dark:bg-[#2E322E]">
                         <div
-                          className={`h-full rounded-full transition-all ${
+                          className={`h-full rounded-full transition-colors ${
                             budgetPct >= 100 ? 'bg-[#FFB020]' : 'bg-[#06C167]'
                           }`}
                           style={{ width: `${budgetPct}%` }}
@@ -1849,7 +1849,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       {/* ==================== MOBILE BOTTOM NAV FOR MERCHANT MODE ==================== */}
       <nav
         aria-label="Merchant mobile navigation"
-        className="fixed right-0 bottom-0 left-0 z-40 border-t border-[#E5E5E5] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden dark:border-[#2A2D2A] dark:bg-[#141614]/95"
+        className="fixed right-0 bottom-0 left-0 z-40 border-t border-[#E5E5E5] bg-white/98 pb-[env(safe-area-inset-bottom)] md:hidden dark:border-[#2A2D2A] dark:bg-[#141614]/98"
       >
         <div className="grid h-16 grid-cols-4 items-center">
           {merchantNavTabs.map((item) => {
@@ -1888,13 +1888,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       {/* ==================== MODAL 1: ADD / EDIT SURPRISE BAG ==================== */}
       {showBagModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+          className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
           onClick={() => setShowBagModal(false)}
           role="dialog"
           aria-modal="true"
         >
           <div
-            className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+            className="animate-sheet-up flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
@@ -2100,13 +2100,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       {/* ==================== MODAL 2: QR CHECK-IN & COD VERIFICATION ==================== */}
       {showQrModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+          className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
           onClick={() => setShowQrModal(false)}
           role="dialog"
           aria-modal="true"
         >
           <div
-            className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+            className="animate-sheet-up flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
@@ -2250,13 +2250,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
           return (
             <div
-              className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+              className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
               onClick={() => setPromotingBag(null)}
               role="dialog"
               aria-modal="true"
             >
               <div
-                className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+                className="animate-sheet-up flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
@@ -2317,7 +2317,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         <button
                           type="button"
                           onClick={() => handleStopPromotion(liveBag)}
-                          className="shrink-0 rounded-lg border border-[#E5E5E5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#B42318] hover:bg-[#FFF0ED] dark:border-[#3A3E3A] dark:bg-[#161816] dark:text-[#FCA5A5]"
+                          className="shrink-0 rounded-lg border border-[#E5E5E5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#B42318] hover:bg-[#FFF0ED] dark:border-[#3A3E3A] dark:bg-[#161816] dark:text-[#FCA5A5] dark:hover:bg-[#3A1B18]"
                         >
                           Stop Promo
                         </button>
@@ -2325,7 +2325,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/70 dark:bg-[#2A2D2A]">
                         <div
-                          className="h-full rounded-full bg-[#FFB020] transition-all"
+                          className="h-full rounded-full bg-[#FFB020] transition-colors"
                           style={{
                             width: `${Math.min(
                               100,
@@ -2340,7 +2340,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleTriggerSimulatedClick(liveBag)}
-                        className="min-h-[36px] w-full rounded-lg border border-[#FFB020] bg-white px-3 text-xs font-bold text-[#9A5B00] hover:bg-[#FFF9ED] dark:bg-[#161816] dark:text-[#FFB020]"
+                        className="min-h-[36px] w-full rounded-lg border border-[#FFB020] bg-white px-3 text-xs font-bold text-[#9A5B00] hover:bg-[#FFF9ED] dark:bg-[#161816] dark:text-[#FFB020] dark:hover:bg-[#2A2212]"
                       >
                         Simulasi +1 Klik Konsumen (-
                         {formatRupiah(
@@ -2446,7 +2446,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             className={`rounded-xl border px-3 py-2 text-left transition-colors ${
                               active
                                 ? 'border-black bg-black text-white dark:border-white dark:bg-white dark:text-[#0D0E0D]'
-                                : 'border-[#E5E5E5] bg-[#F6F6F6] text-[#1A1A1A] hover:bg-[#EAE7E7] dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5]'
+                                : 'border-[#E5E5E5] bg-[#F6F6F6] text-[#1A1A1A] hover:bg-[#EAE7E7] dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5] dark:hover:bg-[#272B27]'
                             }`}
                           >
                             <p className="font-display text-xs font-bold tabular-nums">
@@ -2541,13 +2541,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       {/* ==================== MODAL 4: TOP UP AD CREDIT & TRANSACTION LEDGER ==================== */}
       {showTopUpModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+          className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
           onClick={() => setShowTopUpModal(false)}
           role="dialog"
           aria-modal="true"
         >
           <div
-            className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+            className="animate-sheet-up flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
@@ -2625,7 +2625,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           className={`min-h-[40px] rounded-xl border px-3 text-xs font-bold tabular-nums transition-colors ${
                             active
                               ? 'border-black bg-black text-white dark:border-white dark:bg-white dark:text-[#0D0E0D]'
-                              : 'border-[#E5E5E5] bg-[#F6F6F6] text-[#1A1A1A] hover:bg-[#EAE7E7] dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5]'
+                              : 'border-[#E5E5E5] bg-[#F6F6F6] text-[#1A1A1A] hover:bg-[#EAE7E7] dark:border-[#2E322E] dark:bg-[#1E211E] dark:text-[#F5F5F5] dark:hover:bg-[#272B27]'
                           }`}
                         >
                           {formatRupiah(preset)}

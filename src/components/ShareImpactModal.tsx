@@ -512,14 +512,14 @@ export const ShareImpactModal: React.FC<ShareImpactModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/80"
+      className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-4 dark:bg-black/80"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-impact-title"
     >
       <div
-        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+        className="animate-sheet-up flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile drag handle */}

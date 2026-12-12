@@ -534,7 +534,7 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenVipHub('vouchers')}
-                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 font-display text-xs font-semibold text-white whitespace-nowrap hover:bg-white/15 sm:w-auto sm:px-3.5"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 font-display text-xs font-semibold text-white whitespace-nowrap transition-[transform,background-color] duration-150 ease-out hover:bg-white/15 active:scale-[0.98] sm:w-auto sm:px-3.5"
                   >
                     <Ticket className="h-3.5 w-3.5 shrink-0 text-[#06C167]" />
                     <span className="truncate">Voucher ({usableVouchers})</span>
@@ -543,7 +543,7 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenVipHub('packages')}
-                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#06C167] px-4 font-display text-xs font-bold text-[#00210D] whitespace-nowrap hover:bg-[#05b05d] sm:w-auto"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#06C167] px-4 font-display text-xs font-bold text-[#00210D] whitespace-nowrap transition-[transform,background-color] duration-150 ease-out hover:bg-[#05b05d] active:scale-[0.98] sm:w-auto"
                 >
                   <span>{vipMembership.isActive ? 'Kelola Paket' : 'Lihat Paket VIP'}</span>
                 </button>
@@ -622,7 +622,7 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
                 <button
                   type="button"
                   onClick={onOpenImpact}
-                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#06C167]/50 bg-white px-3.5 text-xs font-bold text-[#006D37] transition-colors hover:bg-[#06C167]/10 dark:bg-[#161816] dark:text-[#06C167] dark:hover:bg-[#1E211E]"
+                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#06C167]/50 bg-white px-3.5 text-xs font-bold text-[#006D37] transition-[transform,background-color] duration-150 ease-out hover:bg-[#06C167]/10 active:scale-[0.98] dark:bg-[#161816] dark:text-[#06C167] dark:hover:bg-[#1E211E]"
                 >
                   <span>Halaman Impact</span>
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -660,7 +660,7 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
             <button
               type="button"
               onClick={onOpenMerchantLogin}
-              className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-xl bg-[#06C167] px-5 font-display text-base font-bold text-[#00210D] shadow-sm transition-transform hover:bg-[#05b05d] active:scale-[0.98]"
+              className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-xl bg-[#06C167] px-5 font-display text-base font-bold text-[#00210D] shadow-sm transition-[transform,background-color] duration-150 ease-out hover:bg-[#05b05d] active:scale-[0.98]"
             >
               <Store className="h-5 w-5 shrink-0" />
               <span>Login as a Merchant</span>
@@ -821,13 +821,13 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
       {/* ==================== MODAL SHELL FOR PROFILE MENUS ==================== */}
       {activeModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+          className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
           onClick={() => setActiveModal(null)}
           role="dialog"
           aria-modal="true"
         >
           <div
-            className="flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+            className="animate-sheet-up flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Mobile drag pill */}
@@ -1558,14 +1558,14 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
       {/* ==================== BOTTOM SHEET THEME PICKER ==================== */}
       {showThemeSheet && (
         <div
-          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 backdrop-blur-xs dark:bg-black/75"
+          className="animate-overlay-fade fixed inset-0 z-[60] flex items-end justify-center bg-black/65 dark:bg-black/80"
           onClick={() => setShowThemeSheet(false)}
           role="dialog"
           aria-modal="true"
           aria-label="Choose App Theme"
         >
           <div
-            className="w-full max-w-lg rounded-t-3xl bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-12px_36px_rgba(0,0,0,0.2)] dark:border-t dark:border-[#2A2D2A] dark:bg-[#161816]"
+            className="animate-sheet-up w-full max-w-lg rounded-t-3xl bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-12px_36px_rgba(0,0,0,0.2)] dark:border-t dark:border-[#2A2D2A] dark:bg-[#161816]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Bottom Sheet Drag Handle */}
@@ -1600,7 +1600,7 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
                   setShowThemeSheet(false);
                   showToast('Tema diubah ke Light');
                 }}
-                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-all ${
+                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-[transform,background-color,border-color] duration-150 ease-out active:scale-[0.98] ${
                   theme === 'light'
                     ? 'border-[#06C167] bg-[#06C167]/10 ring-1 ring-[#06C167]'
                     : 'border-[#E5E5E5] bg-[#F6F6F6] hover:border-[#CCCCCC] dark:border-[#2E322E] dark:bg-[#1E211E] dark:hover:border-[#3E433E]'
@@ -1631,7 +1631,7 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
                   setShowThemeSheet(false);
                   showToast('Tema diubah ke Dark');
                 }}
-                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-all ${
+                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-[transform,background-color,border-color] duration-150 ease-out active:scale-[0.98] ${
                   theme === 'dark'
                     ? 'border-[#06C167] bg-[#06C167]/12 ring-1 ring-[#06C167]'
                     : 'border-[#E5E5E5] bg-[#F6F6F6] hover:border-[#CCCCCC] dark:border-[#2E322E] dark:bg-[#1E211E] dark:hover:border-[#3E433E]'

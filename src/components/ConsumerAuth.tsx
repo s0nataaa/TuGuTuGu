@@ -305,14 +305,14 @@ export const ConsumerAuth: React.FC<ConsumerAuthProps> = ({
       {/* Simulated Google Account Chooser Modal */}
       {showGoogleChooser && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+          className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
           onClick={() => setShowGoogleChooser(false)}
           role="dialog"
           aria-modal="true"
           aria-label="Pilih akun Google"
         >
           <div
-            className="w-full max-w-sm overflow-hidden rounded-t-3xl bg-white shadow-xl sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+            className="animate-sheet-up w-full max-w-sm overflow-hidden rounded-t-3xl bg-white shadow-xl sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-3.5 dark:border-[#2A2D2A]">

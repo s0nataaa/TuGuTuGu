@@ -132,7 +132,7 @@ export const PromoPopupModal: React.FC<PromoPopupModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 pt-14 pb-6 backdrop-blur-xs"
+      className="animate-overlay-fade fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 pt-14 pb-6"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -140,7 +140,7 @@ export const PromoPopupModal: React.FC<PromoPopupModalProps> = ({
     >
       {/* Strictly Mobile-Breakpoint Poster Container on all viewports (mobile & desktop web) */}
       <div
-        className="relative w-full max-w-[336px]"
+        className="animate-modal-pop relative w-full max-w-[336px]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Prominent Circular Close "X" Button */}
@@ -217,7 +217,7 @@ export const PromoPopupModal: React.FC<PromoPopupModalProps> = ({
                         key={item.id}
                         type="button"
                         onClick={() => onSelectProduct(item)}
-                        className="group flex w-full items-center gap-2.5 rounded-2xl border border-[#E5E5E5] bg-[#F8F8F8] p-2.5 text-left transition-all hover:border-[#06C167] hover:bg-white active:scale-[0.99] dark:border-[#2A2D2A] dark:bg-[#1E211E] dark:hover:border-[#06C167]"
+                        className="group flex w-full items-center gap-2.5 rounded-2xl border border-[#E5E5E5] bg-[#F8F8F8] p-2.5 text-left transition-[transform,background-color,border-color] duration-150 ease-out hover:border-[#06C167] hover:bg-white active:scale-[0.99] dark:border-[#2A2D2A] dark:bg-[#1E211E] dark:hover:border-[#06C167] dark:hover:bg-[#272B27]"
                       >
                         <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#EAE7E7] dark:bg-[#2A2D2A]">
                           <img
@@ -263,7 +263,7 @@ export const PromoPopupModal: React.FC<PromoPopupModalProps> = ({
                   <button
                     type="button"
                     onClick={onExplorePromo}
-                    className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 font-display text-xs font-bold shadow-sm transition-colors ${card.ctaClass}`}
+                    className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 font-display text-xs font-bold shadow-sm transition-[transform,background-color] duration-150 ease-out active:scale-[0.98] ${card.ctaClass}`}
                   >
                     <span>{card.ctaLabel}</span>
                     <ArrowRight className="h-4 w-4" />
@@ -286,7 +286,7 @@ export const PromoPopupModal: React.FC<PromoPopupModalProps> = ({
             <ChevronLeft className="h-4 w-4" />
           </button>
 
-          <div className="flex items-center gap-1.5 rounded-full bg-black/75 p-1 backdrop-blur-xs">
+          <div className="flex items-center gap-1.5 rounded-full bg-black/85 p-1">
             <button
               type="button"
               onClick={() => goToSlide(0)}

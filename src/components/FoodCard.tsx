@@ -98,7 +98,7 @@ export const FoodCard: React.FC<FoodCardProps> = ({
             onSelect(listing);
           }
         }}
-        className="group flex cursor-pointer items-stretch gap-3 rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] p-2.5 transition-colors hover:border-[#1A1A1A]/30 hover:bg-white focus-visible:outline-2 focus-visible:outline-black dark:border-[#2A2D2A] dark:bg-[#161816] dark:hover:border-[#3E433E] dark:hover:bg-[#1D201D] dark:focus-visible:outline-white sm:gap-3.5 sm:p-3"
+        className="group flex cursor-pointer items-stretch gap-3 rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] p-2.5 transition-[transform,background-color,border-color] duration-150 ease-out hover:border-[#1A1A1A]/30 hover:bg-white active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-black dark:border-[#2A2D2A] dark:bg-[#161816] dark:hover:border-[#3E433E] dark:hover:bg-[#1D201D] dark:focus-visible:outline-white sm:gap-3.5 sm:p-3"
       >
         <div className="relative h-24 w-22 shrink-0 overflow-hidden rounded-lg bg-[#EAE7E7] dark:bg-[#242724] sm:w-28">
           {!imgError ? (
@@ -177,7 +177,7 @@ export const FoodCard: React.FC<FoodCardProps> = ({
                 e.stopPropagation();
                 onQuickAction(listing);
               }}
-              className={`min-h-[38px] shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-transform active:scale-[0.98] sm:px-3 sm:text-xs ${
+              className={`min-h-[38px] shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-[transform,background-color] duration-150 ease-out active:scale-[0.97] sm:px-3 sm:text-xs ${
                 isSoldOut
                   ? 'cursor-not-allowed bg-[#E5E5E5] text-[#9A9A9A] dark:bg-[#252825] dark:text-[#6B6F6B]'
                   : isFree
@@ -209,7 +209,7 @@ export const FoodCard: React.FC<FoodCardProps> = ({
           onSelect(listing);
         }
       }}
-      className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border transition-all focus-visible:outline-2 focus-visible:outline-black dark:focus-visible:outline-white ${widthClass} ${
+      className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border transition-[transform,background-color,border-color] duration-150 ease-out active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-black dark:focus-visible:outline-white ${widthClass} ${
         isDark
           ? 'border-white/10 bg-[#1F1F1F] text-white hover:border-white/25'
           : 'border-[#E5E5E5] bg-[#F6F6F6] text-[#1A1A1A] hover:border-[#1A1A1A]/25 hover:bg-white dark:border-[#2A2D2A] dark:bg-[#161816] dark:text-[#F5F5F5] dark:hover:border-[#3E433E] dark:hover:bg-[#1D201D]'
@@ -286,7 +286,7 @@ export const FoodCard: React.FC<FoodCardProps> = ({
               e.stopPropagation();
               onQuickAction(listing);
             }}
-            className={`min-h-[40px] shrink-0 rounded-lg px-3 py-2 font-display text-xs font-semibold whitespace-nowrap transition-transform active:scale-[0.98] sm:px-3.5 ${
+            className={`min-h-[40px] shrink-0 rounded-lg px-3 py-2 font-display text-xs font-semibold whitespace-nowrap transition-[transform,background-color] duration-150 ease-out active:scale-[0.97] sm:px-3.5 ${
               isSoldOut
                 ? 'cursor-not-allowed bg-[#E5E5E5] text-[#9A9A9A] dark:bg-[#252825] dark:text-[#6B6F6B]'
                 : isFree

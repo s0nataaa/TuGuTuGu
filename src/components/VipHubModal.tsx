@@ -111,14 +111,14 @@ export const VipHubModal: React.FC<VipHubModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/80"
+      className="animate-overlay-fade fixed inset-0 z-[60] flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="TuGuTuGu VIP Hub"
     >
       <div
-        className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+        className="animate-sheet-up flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
@@ -185,8 +185,8 @@ export const VipHubModal: React.FC<VipHubModalProps> = ({
         {/* Body */}
         <div className="flex-1 space-y-4 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {justActivatedMsg && (
-            <div className="flex items-start gap-2.5 rounded-xl bg-[#06C167]/15 p-3.5 text-xs text-[#005228] dark:bg-[#06C167]/20 dark:text-[#6EE7B7]">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="animate-modal-pop flex items-start gap-2.5 rounded-xl bg-[#06C167]/15 p-3.5 text-xs text-[#005228] dark:bg-[#06C167]/20 dark:text-[#6EE7B7]">
+              <CheckCircle2 className="animate-success-pop mt-0.5 h-4 w-4 shrink-0" />
               <span className="font-semibold">{justActivatedMsg}</span>
             </div>
           )}
@@ -221,7 +221,7 @@ export const VipHubModal: React.FC<VipHubModalProps> = ({
                         onCancelMembership();
                         setJustActivatedMsg(null);
                       }}
-                      className="min-h-[38px] rounded-lg border border-[#E5E5E5] bg-white px-3 text-xs font-semibold text-[#E11900] hover:bg-[#FFDAD6]/40 dark:border-[#3A3E3A] dark:bg-[#1E211E] dark:text-[#FCA5A5]"
+                      className="min-h-[38px] rounded-lg border border-[#E5E5E5] bg-white px-3 text-xs font-semibold text-[#E11900] hover:bg-[#FFDAD6]/40 dark:border-[#3A3E3A] dark:bg-[#1E211E] dark:text-[#FCA5A5] dark:hover:bg-[#3A1B18]"
                     >
                       Berhenti Langganan
                     </button>
@@ -246,7 +246,7 @@ export const VipHubModal: React.FC<VipHubModalProps> = ({
                         type="button"
                         disabled={newMemberBlocked}
                         onClick={() => setSelectedPlanId(plan.id)}
-                        className={`w-full rounded-xl border p-4 text-left transition-colors ${
+                        className={`w-full rounded-xl border p-4 text-left transition-[transform,background-color,border-color] duration-150 ease-out active:scale-[0.99] ${
                           newMemberBlocked
                             ? 'cursor-not-allowed border-[#E5E5E5] bg-[#F6F6F6] opacity-55 dark:border-[#262926] dark:bg-[#141614]'
                             : selected
@@ -320,7 +320,7 @@ export const VipHubModal: React.FC<VipHubModalProps> = ({
                         key={provider}
                         type="button"
                         onClick={() => setSelectedWallet(provider)}
-                        className={`flex min-h-[54px] items-center gap-2.5 rounded-xl border p-3 text-left transition-colors ${
+                        className={`flex min-h-[54px] items-center gap-2.5 rounded-xl border p-3 text-left transition-[transform,background-color,border-color] duration-150 ease-out active:scale-[0.98] ${
                           active
                             ? 'border-black bg-[#F6F6F6] ring-1 ring-black dark:border-[#06C167] dark:bg-[#1E211E] dark:ring-[#06C167]'
                             : 'border-[#E5E5E5] bg-white hover:bg-[#F6F6F6] dark:border-[#2E322E] dark:bg-[#161816] dark:hover:bg-[#1E211E]'
@@ -349,7 +349,7 @@ export const VipHubModal: React.FC<VipHubModalProps> = ({
                 type="button"
                 disabled={activating}
                 onClick={handleSubscribe}
-                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#06C167] px-5 font-display text-sm font-bold text-[#00210D] transition-colors hover:bg-[#05b05d] disabled:opacity-60"
+                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#06C167] px-5 font-display text-sm font-bold text-[#00210D] transition-[transform,background-color] duration-150 ease-out hover:bg-[#05b05d] active:scale-[0.98] disabled:opacity-60"
               >
                 {activating ? (
                   <>
@@ -469,7 +469,7 @@ export const VipHubModal: React.FC<VipHubModalProps> = ({
                                 onClose();
                                 onUseVoucherInSearch(voucher.applicableCategories?.[0] ?? 'All');
                               }}
-                              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#06C167] px-3.5 font-display text-xs font-bold text-[#00210D] hover:bg-[#05b05d]"
+                              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#06C167] px-3.5 font-display text-xs font-bold text-[#00210D] transition-[transform,background-color] duration-150 ease-out hover:bg-[#05b05d] active:scale-[0.98]"
                             >
                               <Ticket className="h-3.5 w-3.5" />
                               Pakai Sekarang

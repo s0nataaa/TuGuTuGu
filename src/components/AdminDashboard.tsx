@@ -535,7 +535,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {/* Main Workspace */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top Header */}
-          <header className="sticky top-0 z-20 border-b border-[#E5E5E5] bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6 dark:border-[#2A2D2A] dark:bg-[#161816]/95">
+          <header className="sticky top-0 z-20 border-b border-[#E5E5E5] bg-white/98 px-4 py-3 sm:px-6 dark:border-[#2A2D2A] dark:bg-[#161816]/98">
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-xs text-[#6B6B6B] dark:text-[#A3A8A3]">
@@ -1411,7 +1411,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   );
                                   showToast(`Listing removed & ${activeReport.id} resolved`);
                                 }}
-                                className="min-h-[40px] rounded-lg border border-[#E11900]/40 bg-[#FFDAD6]/40 px-3 text-xs font-semibold text-[#B42318] hover:bg-[#FFDAD6] dark:border-[#5C231D] dark:bg-[#3A1B18] dark:text-[#FCA5A5]"
+                                className="min-h-[40px] rounded-lg border border-[#E11900]/40 bg-[#FFDAD6]/40 px-3 text-xs font-semibold text-[#B42318] hover:bg-[#FFDAD6] dark:border-[#5C231D] dark:bg-[#3A1B18] dark:text-[#FCA5A5] dark:hover:bg-[#4A221E]"
                               >
                                 Resolve &amp; Take Down Listing
                               </button>
@@ -1650,14 +1650,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* ================= SLIDE-OVER: ACCOUNT ACTIVITY DRAWER (4.3.1) ================= */}
       {selectedAccount && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-xs dark:bg-black/75"
+          className="animate-overlay-fade fixed inset-0 z-50 flex justify-end bg-black/65 dark:bg-black/80"
           onClick={() => setSelectedAccountId(null)}
           role="dialog"
           aria-modal="true"
           aria-label="Account Activity Detail"
         >
           <div
-            className="flex h-full w-full max-w-md flex-col overflow-y-auto bg-white shadow-2xl dark:border-l dark:border-[#2A2D2A] dark:bg-[#161816]"
+            className="animate-drawer-slide flex h-full w-full max-w-md flex-col overflow-y-auto bg-white shadow-2xl dark:border-l dark:border-[#2A2D2A] dark:bg-[#161816]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-4 dark:border-[#2A2D2A]">
@@ -1719,7 +1719,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border font-semibold ${
                     selectedAccount.status === 'suspended'
                       ? 'border-[#06C167] text-[#006D37] dark:text-[#06C167]'
-                      : 'border-[#E5E5E5] text-[#B42318] hover:bg-[#FFDAD6]/40 dark:border-[#5C231D] dark:text-[#FCA5A5]'
+                      : 'border-[#E5E5E5] text-[#B42318] hover:bg-[#FFDAD6]/40 dark:border-[#5C231D] dark:text-[#FCA5A5] dark:hover:bg-[#3A1B18]'
                   }`}
                 >
                   {selectedAccount.status === 'suspended' ? (
@@ -1832,14 +1832,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* ================= SLIDE-OVER: LISTING MODERATION DRAWER (4.3.2) ================= */}
       {selectedListing && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-xs dark:bg-black/75"
+          className="animate-overlay-fade fixed inset-0 z-50 flex justify-end bg-black/65 dark:bg-black/80"
           onClick={() => setSelectedListingId(null)}
           role="dialog"
           aria-modal="true"
           aria-label="Inspect Food Listing"
         >
           <div
-            className="flex h-full w-full max-w-md flex-col overflow-y-auto bg-white shadow-2xl dark:border-l dark:border-[#2A2D2A] dark:bg-[#161816]"
+            className="animate-drawer-slide flex h-full w-full max-w-md flex-col overflow-y-auto bg-white shadow-2xl dark:border-l dark:border-[#2A2D2A] dark:bg-[#161816]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-4 dark:border-[#2A2D2A]">
@@ -1965,7 +1965,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     showToast(`Took down "${selectedListing.title}"`);
                     setSelectedListingId(null);
                   }}
-                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#E5E5E5] font-semibold text-[#B42318] hover:bg-[#FFDAD6]/40 dark:border-[#5C231D] dark:text-[#FCA5A5]"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#E5E5E5] font-semibold text-[#B42318] hover:bg-[#FFDAD6]/40 dark:border-[#5C231D] dark:text-[#FCA5A5] dark:hover:bg-[#3A1B18]"
                 >
                   <ShoppingBag className="h-4 w-4" />
                   Take Down from Consumer App

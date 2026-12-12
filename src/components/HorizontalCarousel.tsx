@@ -107,7 +107,7 @@ export const HorizontalCarousel: React.FC<HorizontalCarouselProps> = ({
           type="button"
           onClick={() => scrollByAmount(-1)}
           aria-label={ariaLabel ? `Scroll ${ariaLabel} left` : 'Scroll left'}
-          className={`absolute top-1/2 left-2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border backdrop-blur-xs transition-all md:flex ${btnBase}`}
+          className={`absolute top-1/2 left-2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border transition-[transform,background-color,opacity] duration-150 ease-out active:scale-95 md:flex ${btnBase}`}
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
@@ -133,7 +133,7 @@ export const HorizontalCarousel: React.FC<HorizontalCarouselProps> = ({
           type="button"
           onClick={() => scrollByAmount(1)}
           aria-label={ariaLabel ? `Scroll ${ariaLabel} right` : 'Scroll right'}
-          className={`absolute top-1/2 right-2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border backdrop-blur-xs transition-all md:flex ${btnBase}`}
+          className={`absolute top-1/2 right-2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border transition-[transform,background-color,opacity] duration-150 ease-out active:scale-95 md:flex ${btnBase}`}
         >
           <ChevronRight className="h-5 w-5" />
         </button>

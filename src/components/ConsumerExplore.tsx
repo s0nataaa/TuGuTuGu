@@ -1375,7 +1375,7 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
 
           {/* TOP-LEFT MAP CONTEXT & CLUSTER STATUS CHIP */}
           <div className="pointer-events-none absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5">
-            <div className="rounded-xl bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#1A1A1A] shadow-xs backdrop-blur-xs dark:border dark:border-[#2E322E] dark:bg-[#161816]/95 dark:text-[#F5F5F5]">
+            <div className="rounded-xl bg-white/98 px-3 py-1.5 text-[11px] font-semibold text-[#1A1A1A] shadow-xs dark:border dark:border-[#2E322E] dark:bg-[#161816]/98 dark:text-[#F5F5F5]">
               <span className="tabular-nums">{viewportListings.length}</span> bag di area peta ·{' '}
               <span className="font-mono text-[10px] text-[#006D37] dark:text-[#06C167]">
                 {zoom.toFixed(1)}×{isClusteringActive ? ' Cluster' : ''}
@@ -1388,13 +1388,13 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
             <button
               type="button"
               onClick={handleCenterUserLocation}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E5E5E5] bg-white/95 px-3 text-xs font-bold text-[#1A1A1A] shadow-sm backdrop-blur-xs transition-colors hover:bg-[#F6F6F6] active:scale-[0.98] dark:border-[#2E322E] dark:bg-[#161816]/95 dark:text-[#F5F5F5] dark:hover:bg-[#1E211E]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E5E5E5] bg-white/98 px-3 text-xs font-bold text-[#1A1A1A] shadow-sm transition-colors hover:bg-[#F6F6F6] active:scale-[0.98] dark:border-[#2E322E] dark:bg-[#161816]/98 dark:text-[#F5F5F5] dark:hover:bg-[#1E211E]"
             >
               <LocateFixed className="h-4 w-4 text-[#006D37] dark:text-[#06C167]" />
               <span>Lokasi saya</span>
             </button>
 
-            <div className="flex flex-col overflow-hidden rounded-xl border border-[#E5E5E5] bg-white/95 shadow-sm backdrop-blur-xs dark:border-[#2E322E] dark:bg-[#161816]/95">
+            <div className="flex flex-col overflow-hidden rounded-xl border border-[#E5E5E5] bg-white/98 shadow-sm dark:border-[#2E322E] dark:bg-[#161816]/98">
               <button
                 type="button"
                 onClick={() => setZoom((z) => clamp(Number((z + 0.25).toFixed(2)), 0.75, 2.2))}
@@ -1416,7 +1416,7 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
 
           {/* KARTU RINGKAS SAAT TAP PIN (Nama, Harga, Stok, Jam Ambil, Jarak Jalan Kaki & Reservasi) */}
           {showPinCard && focusedListing && (
-            <div className="absolute inset-x-3 bottom-3 z-40 rounded-2xl border border-[#E5E5E5] bg-white/98 p-3.5 shadow-xl backdrop-blur-md dark:border-[#2E322E] dark:bg-[#161816]/98">
+            <div className="absolute inset-x-3 bottom-3 z-40 rounded-2xl border border-[#E5E5E5] bg-white/98 p-3.5 shadow-xl dark:border-[#2E322E] dark:bg-[#161816]/98">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -1546,7 +1546,7 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
 
           {/* Petunjuk geser halus di bawah peta ketika kartu pin belum dibuka */}
           {!showPinCard && (
-            <div className="pointer-events-none absolute bottom-3 left-3 z-20 rounded-full bg-black/75 px-3 py-1 text-[10px] font-medium text-white backdrop-blur-xs dark:border dark:border-[#2E322E] dark:bg-[#161816]/90">
+            <div className="pointer-events-none absolute bottom-3 left-3 z-20 rounded-full bg-black/85 px-3 py-1 text-[10px] font-medium text-white dark:border dark:border-[#2E322E] dark:bg-[#161816]/95">
               Geser peta atau ketuk pin Toko
             </div>
           )}
@@ -1683,7 +1683,7 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
                         role="button"
                         tabIndex={0}
                         onKeyDown={(e) => e.key === 'Enter' && handleFocusFromSheetCard(item)}
-                        className={`cursor-pointer rounded-xl border p-2.5 transition-all ${
+                        className={`cursor-pointer rounded-xl border p-2.5 transition-[transform,background-color,border-color] duration-150 ease-out active:scale-[0.99] ${
                           isFocused
                             ? 'border-black bg-[#F6F6F6] ring-1 ring-black dark:border-[#06C167] dark:bg-[#1E211E] dark:ring-[#06C167]'
                             : 'border-[#E5E5E5] bg-white hover:bg-[#F6F6F6] dark:border-[#2A2D2A] dark:bg-[#161816] dark:hover:bg-[#1E211E]'
@@ -1788,14 +1788,14 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
       {/* ==================== MODAL 2: IMPACT TRACKER + SHARE CARD ==================== */}
       {showImpactModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+          className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
           onClick={() => setShowImpactModal(false)}
           role="dialog"
           aria-modal="true"
           aria-label="Impact Tracker"
         >
           <div
-            className="w-full max-w-md overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+            className="animate-sheet-up w-full max-w-md overflow-hidden rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-4 dark:border-[#2A2D2A]">
@@ -1860,14 +1860,14 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
       {/* ==================== MODAL 3: WISHLIST ALERTS & PICKUP REMINDER ==================== */}
       {showAlertsModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+          className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
           onClick={() => setShowAlertsModal(false)}
           role="dialog"
           aria-modal="true"
           aria-label="Alert dan Wishlist"
         >
           <div
-            className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+            className="animate-sheet-up max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-4 dark:border-[#2A2D2A]">
@@ -1935,14 +1935,14 @@ export const ConsumerExplore: React.FC<ConsumerExploreProps> = ({
       {/* ==================== MODAL 4: SPLIT BAG / SHARE BAG UI ==================== */}
       {splitListing && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/75"
+          className="animate-overlay-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
           onClick={() => setSplitListing(null)}
           role="dialog"
           aria-modal="true"
           aria-label="Patungan Split Bag"
         >
           <div
-            className="w-full max-w-md rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+            className="animate-sheet-up w-full max-w-md rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#E5E5E5] pb-3 dark:border-[#2A2D2A]">

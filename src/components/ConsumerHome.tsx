@@ -348,7 +348,7 @@ export const ConsumerHome: React.FC<ConsumerHomeProps> = ({
             <button
               type="button"
               onClick={() => onSearchSubmit('', 'All')}
-              className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#06C167] px-5 font-display text-sm font-bold text-[#00210D] transition-colors hover:bg-[#05b05d] sm:w-auto"
+              className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#06C167] px-5 font-display text-sm font-bold text-[#00210D] transition-[transform,background-color] duration-150 ease-out hover:bg-[#05b05d] active:scale-[0.98] sm:w-auto"
             >
               Explore All Deals
               <ArrowRight className="h-4 w-4" />
@@ -433,7 +433,7 @@ export const ConsumerHome: React.FC<ConsumerHomeProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenVipHub('packages')}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#06C167] px-4 font-display text-xs font-bold text-[#00210D] whitespace-nowrap shadow-sm transition-colors hover:bg-[#05b05d] md:w-auto"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#06C167] px-4 font-display text-xs font-bold text-[#00210D] whitespace-nowrap shadow-sm transition-[transform,background-color] duration-150 ease-out hover:bg-[#05b05d] active:scale-[0.98] md:w-auto"
                 >
                   <span>Lihat Paket VIP</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -466,7 +466,7 @@ export const ConsumerHome: React.FC<ConsumerHomeProps> = ({
                 key={cat.id}
                 type="button"
                 onClick={() => onSearchSubmit('', cat.id)}
-                className="group flex flex-col items-start rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] p-2.5 text-left transition-all hover:border-black hover:bg-white sm:p-3.5 dark:border-[#2A2D2A] dark:bg-[#161816] dark:hover:border-[#06C167] dark:hover:bg-[#1E211E]"
+                className="group flex flex-col items-start rounded-xl border border-[#E5E5E5] bg-[#F6F6F6] p-2.5 text-left transition-[transform,background-color,border-color] duration-150 ease-out hover:border-black hover:bg-white active:scale-[0.97] sm:p-3.5 dark:border-[#2A2D2A] dark:bg-[#161816] dark:hover:border-[#06C167] dark:hover:bg-[#1E211E]"
               >
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#1A1A1A] transition-colors group-hover:bg-black group-hover:text-white sm:h-10 sm:w-10 dark:bg-[#1E211E] dark:text-[#F5F5F5] dark:group-hover:bg-[#06C167] dark:group-hover:text-[#00210D]">
                   <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -552,7 +552,7 @@ export const ConsumerHome: React.FC<ConsumerHomeProps> = ({
             </p>
           </div>
 
-          <div className="relative z-10 inline-flex w-fit items-center gap-2 rounded-xl border border-white/15 bg-black/50 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-xs">
+          <div className="relative z-10 inline-flex w-fit items-center gap-2 rounded-xl border border-white/15 bg-black/75 px-3 py-1.5 text-xs font-medium text-white">
             <Clock className="h-3.5 w-3.5 text-[#06C167]" />
             <span className="tabular-nums">{midnightDeals.length} late-night drops</span>
           </div>

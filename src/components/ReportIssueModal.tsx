@@ -84,14 +84,14 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-black/80"
+      className="animate-overlay-fade fixed inset-0 z-[60] flex items-end justify-center bg-black/65 sm:items-center sm:p-4 dark:bg-black/80"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Report an issue"
     >
       <div
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
+        className="animate-sheet-up max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl dark:border dark:border-[#2A2D2A] dark:bg-[#161816]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
@@ -117,7 +117,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
 
         {submitted ? (
           <div className="p-8 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#06C167] text-[#00210D]">
+            <div className="animate-success-pop mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#06C167] text-[#00210D]">
               <CheckCircle2 className="h-6 w-6" />
             </div>
             <h3 className="mt-3 font-display text-base font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
