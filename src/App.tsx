@@ -30,6 +30,7 @@ import {
   SessionRole,
   VipMembershipState,
   VipPlanId,
+  VipSubscriptionReceipt,
   VipVoucher,
 } from './types/marketplace';
 import {
@@ -42,7 +43,10 @@ import {
   INITIAL_ORDERS,
   INITIAL_VIP_VOUCHERS,
   LOCATION_OPTIONS,
+  POTENTIAL_IMPACT_PARTNER,
+  VIP_DONATION_RATE,
   VIP_PLANS,
+  calculateVipDonation,
   isAdminEmail,
 } from './data/mockMarketplace';
 import { ConsumerHome } from './components/ConsumerHome';
@@ -58,6 +62,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { ReportDraftInput } from './components/ReportIssueModal';
 import { PromoPopupModal } from './components/PromoPopupModal';
 import { VipHubModal, VipHubTab } from './components/VipHubModal';
+import { ConsumerImpact } from './components/ConsumerImpact';
 
 const DEFAULT_PROFILE: CustomerProfileData = {
   name: 'Nadia Pratama',
@@ -206,7 +211,18 @@ export default function App() {
   const [vipMembership, setVipMembership] = useState<VipMembershipState>(() => {
     try {
       const saved = localStorage.getItem('tugutugu_vip_membership');
-      if (saved) return JSON.parse(saved) as VipMembershipState;
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<VipMembershipState>;
+        const validPlanId = VIP_PLANS.some((p) => p.id === parsed.planId)
+          ? (parsed.planId as VipPlanId)
+          : DEFAULT_VIP_MEMBERSHIP.planId;
+        return {
+          ...DEFAULT_VIP_MEMBERSHIP,
+          ...parsed,
+          planId: validPlanId,
+          hasUsedNewMemberPromo: Boolean(parsed.hasUsedNewMemberPromo),
+        };
+      }
     } catch {
       // ignore
     }
@@ -216,11 +232,35 @@ export default function App() {
   const [vipVouchers, setVipVouchers] = useState<VipVoucher[]>(() => {
     try {
       const saved = localStorage.getItem('tugutugu_vip_vouchers');
-      if (saved) return JSON.parse(saved) as VipVoucher[];
+      if (saved) {
+        const parsed = JSON.parse(saved) as VipVoucher[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((v) => {
+            const template = INITIAL_VIP_VOUCHERS.find((init) => init.id === v.id);
+            return {
+              ...v,
+              sponsorPartner: v.sponsorPartner || template?.sponsorPartner || 'GoPay',
+            };
+          });
+        }
+      }
     } catch {
       // ignore
     }
     return INITIAL_VIP_VOUCHERS;
+  });
+
+  const [vipReceipts, setVipReceipts] = useState<VipSubscriptionReceipt[]>(() => {
+    try {
+      const saved = localStorage.getItem('tugutugu_vip_receipts');
+      if (saved) {
+        const parsed = JSON.parse(saved) as VipSubscriptionReceipt[];
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return [];
   });
 
   useEffect(() => {
@@ -238,6 +278,14 @@ export default function App() {
       // ignore
     }
   }, [vipVouchers]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tugutugu_vip_receipts', JSON.stringify(vipReceipts));
+    } catch {
+      // ignore
+    }
+  }, [vipReceipts]);
 
   const handleResetDemoData = () => {
     try {
@@ -259,6 +307,7 @@ export default function App() {
         'tugutugu_session_role',
         'tugutugu_vip_membership',
         'tugutugu_vip_vouchers',
+        'tugutugu_vip_receipts',
       ].forEach((key) => localStorage.removeItem(key));
     } catch {
       // ignore
@@ -276,6 +325,7 @@ export default function App() {
     setAdTransactions(INITIAL_AD_TRANSACTIONS);
     setVipMembership(DEFAULT_VIP_MEMBERSHIP);
     setVipVouchers(INITIAL_VIP_VOUCHERS);
+    setVipReceipts([]);
   };
 
   // Consumer Navigation
@@ -537,7 +587,7 @@ export default function App() {
       year: 'numeric',
     });
 
-    setVipMembership({
+    setVipMembership((prev) => ({
       isActive: true,
       tier: plan.tier,
       planId: plan.id,
@@ -547,7 +597,21 @@ export default function App() {
       activatedAtLabel: 'Hari ini',
       expiresLabel,
       autoRenew: true,
-    });
+      hasUsedNewMemberPromo: Boolean(prev.hasUsedNewMemberPromo || plan.isNewMemberOnly),
+    }));
+    const newReceipt: VipSubscriptionReceipt = {
+      id: `VIP-${Math.floor(100000 + Math.random() * 900000)}`,
+      planId: plan.id,
+      planName: `${plan.name} (${plan.durationLabel})`,
+      tier: plan.tier,
+      pricePaid: plan.price,
+      donationAmount: calculateVipDonation(plan.price),
+      donationRatePercent: Math.round(VIP_DONATION_RATE * 100),
+      partnerName: POTENTIAL_IMPACT_PARTNER.name,
+      paymentProvider: provider,
+      createdAt: 'Hari ini',
+    };
+    setVipReceipts((prev) => [newReceipt, ...prev]);
     setVipVouchers(INITIAL_VIP_VOUCHERS.map((v) => ({ ...v, used: false })));
   };
 
@@ -1028,6 +1092,10 @@ export default function App() {
             onSelectListing={handleSelectListing}
             onQuickAction={handleQuickAction}
             onOpenVipHub={handleOpenVipHub}
+            onOpenImpact={() => {
+              setActiveTab('impact');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         )}
 
@@ -1055,6 +1123,8 @@ export default function App() {
           <ConsumerOrders
             orders={orders}
             listings={listings}
+            vipMembership={vipMembership}
+            vipReceipts={vipReceipts}
             highlightedOrderId={highlightedOrderId}
             onClearHighlight={() => setHighlightedOrderId(null)}
             onCancelOrder={handleCancelOrder}
@@ -1075,7 +1145,12 @@ export default function App() {
             orders={orders}
             vipMembership={vipMembership}
             vipVouchers={vipVouchers}
+            vipReceipts={vipReceipts}
             onOpenVipHub={handleOpenVipHub}
+            onOpenImpact={() => {
+              setActiveTab('impact');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             theme={theme}
             onChangeTheme={setTheme}
             onOpenMerchantLogin={handleOpenMerchantLogin}
@@ -1083,6 +1158,20 @@ export default function App() {
             onNavigateOrders={() => setActiveTab('orders')}
             onLogout={handleConsumerLogout}
             onResetDemoData={handleResetDemoData}
+          />
+        )}
+
+        {activeTab === 'impact' && (
+          <ConsumerImpact
+            listings={visibleListings}
+            orders={orders}
+            vipMembership={vipMembership}
+            vipReceipts={vipReceipts}
+            onBack={() => {
+              setActiveTab('home');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenVipHub={() => handleOpenVipHub('packages')}
           />
         )}
       </main>

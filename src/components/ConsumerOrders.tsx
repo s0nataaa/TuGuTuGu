@@ -7,6 +7,7 @@ import {
   Clock,
   Copy,
   Flag,
+  HeartHandshake,
   Leaf,
   MapPin,
   QrCode,
@@ -20,15 +21,28 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { FoodListing, OrderRecord } from '../types/marketplace';
-import { formatRupiah } from '../data/mockMarketplace';
+import {
+  FoodListing,
+  OrderRecord,
+  VipMembershipState,
+  VipSubscriptionReceipt,
+} from '../types/marketplace';
+import {
+  POTENTIAL_IMPACT_PARTNER,
+  VIP_DONATION_RATE,
+  calculateVipDonation,
+  formatRupiah,
+} from '../data/mockMarketplace';
 import { QrCodeSvg } from './QrCodeSvg';
 import { ReportDraftInput, ReportIssueModal } from './ReportIssueModal';
 import { BrandLogo } from './BrandLogo';
+import { VipLogo } from './VipLogo';
 
 interface ConsumerOrdersProps {
   orders: OrderRecord[];
   listings?: FoodListing[];
+  vipMembership?: VipMembershipState;
+  vipReceipts?: VipSubscriptionReceipt[];
   highlightedOrderId: string | null;
   onClearHighlight: () => void;
   onCancelOrder: (orderId: string) => void;
@@ -40,6 +54,8 @@ interface ConsumerOrdersProps {
 export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
   orders,
   listings = [],
+  vipMembership,
+  vipReceipts = [],
   highlightedOrderId,
   onClearHighlight,
   onCancelOrder,
@@ -162,6 +178,84 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
           Completed ({pastOrders.length})
         </button>
       </div>
+
+      {/* Struk VIP (VIP Subscription Receipt) */}
+      {(() => {
+        const displayReceipts: VipSubscriptionReceipt[] =
+          vipReceipts.length > 0
+            ? vipReceipts
+            : vipMembership?.isActive && vipMembership.pricePaid > 0
+              ? [
+                  {
+                    id: 'VIP-ACTIVE',
+                    planId: vipMembership.planId,
+                    planName: vipMembership.planLabel,
+                    tier: vipMembership.tier,
+                    pricePaid: vipMembership.pricePaid,
+                    donationAmount: calculateVipDonation(vipMembership.pricePaid),
+                    donationRatePercent: Math.round(VIP_DONATION_RATE * 100),
+                    partnerName: POTENTIAL_IMPACT_PARTNER.name,
+                    paymentProvider: vipMembership.paymentProvider,
+                    createdAt: vipMembership.activatedAtLabel,
+                  },
+                ]
+              : [];
+
+        if (displayReceipts.length === 0) return null;
+
+        return (
+          <section aria-label="Struk VIP" className="space-y-2.5">
+            {displayReceipts.map((receipt) => (
+              <div
+                key={receipt.id}
+                className="rounded-2xl border border-[#06C167]/45 bg-white p-4 shadow-xs dark:border-[#06C167]/35 dark:bg-[#161816]"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E5] pb-2.5 dark:border-[#2A2D2A]">
+                  <div className="flex items-center gap-2.5">
+                    <VipLogo size="sm" />
+                    <div>
+                      <p className="font-mono text-xs font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                        Struk VIP · {receipt.id}
+                      </p>
+                      <p className="text-[11px] text-[#6B6B6B] dark:text-[#A3A8A3]">
+                        {receipt.planName} · {receipt.createdAt}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#06C167]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#006D37] dark:bg-[#06C167]/20 dark:text-[#06C167]">
+                    <BrandLogo
+                      brand={receipt.paymentProvider === 'GoPay' ? 'gopay' : 'shopeepay'}
+                      size="xs"
+                      className="h-3.5 w-3.5"
+                    />
+                    Paid via {receipt.paymentProvider}
+                  </span>
+                </div>
+
+                <div className="mt-2.5 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[#6B6B6B] dark:text-[#A3A8A3]">
+                      Total Pembayaran Langganan
+                    </span>
+                    <span className="font-display font-bold text-[#1A1A1A] tabular-nums dark:text-[#F5F5F5]">
+                      {formatRupiah(receipt.pricePaid)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-[#06C167]/10 px-2.5 py-1.5 text-[#005228] dark:bg-[#06C167]/15 dark:text-[#A7F3D0]">
+                    <span className="inline-flex items-center gap-1.5 font-semibold">
+                      <HeartHandshake className="h-3.5 w-3.5 shrink-0 text-[#006D37] dark:text-[#06C167]" />
+                      Donasi untuk food bank: {formatRupiah(receipt.donationAmount)}
+                    </span>
+                    <span className="text-[10px] font-medium opacity-85">
+                      {POTENTIAL_IMPACT_PARTNER.roleLabel}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </section>
+        );
+      })()}
 
       {/* Orders List */}
       {displayed.length > 0 ? (
@@ -559,7 +653,11 @@ export const ConsumerOrders: React.FC<ConsumerOrdersProps> = ({
                     detailOrder.vipDiscountAmount > 0 && (
                       <div className="flex justify-between gap-3">
                         <span className="text-[#006D37] dark:text-[#06C167]">
-                          Voucher VIP ({detailOrder.appliedVipVoucherCode})
+                          Voucher VIP ({detailOrder.appliedVipVoucherCode}
+                          {detailOrder.vipSponsorPartner
+                            ? ` · Promo ${detailOrder.vipSponsorPartner}`
+                            : ''}
+                          )
                         </span>
                         <span className="font-semibold text-[#006D37] tabular-nums dark:text-[#06C167]">
                           -{formatRupiah(detailOrder.vipDiscountAmount)}

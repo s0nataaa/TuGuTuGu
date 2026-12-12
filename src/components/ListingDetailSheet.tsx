@@ -81,11 +81,16 @@ export const ListingDetailSheet: React.FC<ListingDetailSheetProps> = ({
             <X className="h-5 w-5" />
           </button>
 
-          <div className="absolute bottom-3 left-3 flex items-center gap-2">
+          <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-2">
             {isFree ? (
-              <span className="rounded-full bg-[#06C167] px-3 py-1 text-xs font-bold text-[#00210D]">
-                FREE · ZERO COST
-              </span>
+              <>
+                <span className="rounded-full bg-[#06C167] px-3 py-1 text-xs font-bold text-[#00210D]">
+                  FREE · ZERO COST
+                </span>
+                <span className="rounded-full bg-black/80 px-3 py-1 text-xs font-semibold text-white">
+                  Pengklaim: Komunitas &amp; Food Bank Partner
+                </span>
+              </>
             ) : (
               <span className="rounded-full bg-black px-3 py-1 text-xs font-bold text-white tabular-nums">
                 Save {listing.discountPercent}%

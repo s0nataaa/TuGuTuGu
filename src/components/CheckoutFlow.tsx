@@ -162,6 +162,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
           createdAt: 'Just now',
           appliedVipVoucherCode: activeVipVoucher?.code,
           vipDiscountAmount: vipDiscountAmount > 0 ? vipDiscountAmount : undefined,
+          vipSponsorPartner: activeVipVoucher?.sponsorPartner,
         };
         setCreatedOrder(newOrder);
         onCompleteOrder(newOrder);
@@ -189,6 +190,7 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
   ]);
 
   const handleConfirmCod = () => {
+    if (activeVipVoucher) return;
     const orderId = generateUniqueId('SB');
     const newOrder: OrderRecord = {
       id: orderId,
@@ -210,8 +212,6 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
       pickupStatus: 'Ready for Pickup',
       customerName,
       createdAt: 'Just now',
-      appliedVipVoucherCode: activeVipVoucher?.code,
-      vipDiscountAmount: vipDiscountAmount > 0 ? vipDiscountAmount : undefined,
     };
     setCreatedOrder(newOrder);
     onCompleteOrder(newOrder);
@@ -336,6 +336,9 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                     </p>
                     <p className="mt-1 text-xs font-medium text-[#006D37] tabular-nums dark:text-[#06C167]">
                       {listing.stock} free claims remaining
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#4C4546] dark:text-[#C8CDC8]">
+                      Pengklaim: Komunitas &amp; <strong>Food Bank Partner</strong>
                     </p>
                   </div>
                 </div>
@@ -770,7 +773,13 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                               type="button"
                               disabled={!evalRes.eligible}
                               onClick={() => {
-                                setSelectedVoucherId(isSelected ? null : voucher.id);
+                                if (isSelected) {
+                                  setSelectedVoucherId(null);
+                                } else {
+                                  setSelectedVoucherId(voucher.id);
+                                  setPaymentMethod('ewallet');
+                                  setEwalletProvider(voucher.sponsorPartner);
+                                }
                                 setVoucherPickerOpen(false);
                               }}
                               className={`flex w-full items-center justify-between gap-3 rounded-lg border p-2.5 text-left transition-colors ${
@@ -785,10 +794,19 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                                 <p className="truncate font-display text-xs font-bold text-white">
                                   {voucher.title}
                                 </p>
-                                <p className="text-[11px] text-[#C5D1CA]">
-                                  {evalRes.eligible
-                                    ? `${voucher.code} · Hemat ${formatRupiah(evalRes.discountAmount)}`
-                                    : evalRes.reason}
+                                <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#C5D1CA]">
+                                  <BrandLogo
+                                    brand={
+                                      voucher.sponsorPartner === 'GoPay' ? 'gopay' : 'shopeepay'
+                                    }
+                                    size="xs"
+                                    className="h-3.5 w-3.5"
+                                  />
+                                  <span className="truncate">
+                                    {evalRes.eligible
+                                      ? `Promo ${voucher.sponsorPartner} · Hemat ${formatRupiah(evalRes.discountAmount)}`
+                                      : evalRes.reason}
+                                  </span>
                                 </p>
                               </div>
                               <span className="shrink-0 text-xs font-bold text-[#06C167]">
@@ -843,6 +861,25 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
           {/* STEP 3: PAYMENT METHOD SELECTION */}
           {paidStep === 3 && (
             <div className="space-y-4">
+              {activeVipVoucher && (
+                <div className="flex items-start gap-2.5 rounded-xl border border-[#06C167]/45 bg-[#06C167]/10 p-3.5 text-xs text-[#005228] dark:bg-[#06C167]/15 dark:text-[#6EE7B7]">
+                  <BrandLogo
+                    brand={activeVipVoucher.sponsorPartner === 'GoPay' ? 'gopay' : 'shopeepay'}
+                    size="sm"
+                  />
+                  <div>
+                    <p className="font-bold">
+                      Wajib {activeVipVoucher.sponsorPartner} · Promo{' '}
+                      {activeVipVoucher.sponsorPartner} ({activeVipVoucher.code})
+                    </p>
+                    <p className="mt-0.5 text-[11px] opacity-90">
+                      Selisih diskon ditanggung mitra {activeVipVoucher.sponsorPartner} (merchant
+                      tetap menerima penuh). COD tidak berlaku untuk pesanan ber-voucher VIP.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {/* Option 1: E-Wallet */}
               <div
                 onClick={() => setPaymentMethod('ewallet')}
@@ -890,18 +927,26 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                     <div className="grid grid-cols-2 gap-2">
                       {EWALLET_PROVIDERS.map((provider) => {
                         const active = ewalletProvider === provider.id;
+                        const lockedBySponsor =
+                          Boolean(activeVipVoucher) &&
+                          activeVipVoucher?.sponsorPartner !== provider.id;
                         return (
                           <button
                             key={provider.id}
                             type="button"
+                            disabled={lockedBySponsor}
                             onClick={(e) => {
                               e.stopPropagation();
-                              setEwalletProvider(provider.id);
+                              if (!lockedBySponsor) {
+                                setEwalletProvider(provider.id);
+                              }
                             }}
                             className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-left transition-all ${
-                              active
-                                ? 'border-black bg-[#F6F6F6] ring-1 ring-black dark:border-[#06C167] dark:bg-[#161816] dark:ring-[#06C167]'
-                                : 'border-[#E5E5E5] bg-white hover:bg-[#F6F6F6] dark:border-[#2E322E] dark:bg-[#1E211E] dark:hover:bg-[#272B27]'
+                              lockedBySponsor
+                                ? 'cursor-not-allowed border-[#E5E5E5] bg-[#F6F6F6] opacity-45 dark:border-[#262926] dark:bg-[#141614]'
+                                : active
+                                  ? 'border-black bg-[#F6F6F6] ring-1 ring-black dark:border-[#06C167] dark:bg-[#161816] dark:ring-[#06C167]'
+                                  : 'border-[#E5E5E5] bg-white hover:bg-[#F6F6F6] dark:border-[#2E322E] dark:bg-[#1E211E] dark:hover:bg-[#272B27]'
                             }`}
                           >
                             <BrandLogo
@@ -913,7 +958,11 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                                 {provider.label}
                               </p>
                               <p className="truncate text-[10px] text-[#6B6B6B] dark:text-[#A3A8A3]">
-                                {active ? 'Selected' : 'Tap to select'}
+                                {lockedBySponsor
+                                  ? `Khusus ${activeVipVoucher?.sponsorPartner}`
+                                  : active
+                                    ? 'Selected'
+                                    : 'Tap to select'}
                               </p>
                             </div>
                           </button>
@@ -939,14 +988,21 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
 
               {/* Option 2: Cash on Pickup (COD) */}
               <div
-                onClick={() => setPaymentMethod('cod')}
+                onClick={() => {
+                  if (!activeVipVoucher) setPaymentMethod('cod');
+                }}
                 role="button"
-                tabIndex={0}
-                onKeyDown={(e) => e.key === 'Enter' && setPaymentMethod('cod')}
-                className={`cursor-pointer rounded-xl border-2 p-4 transition-colors ${
-                  paymentMethod === 'cod'
-                    ? 'border-black bg-white dark:border-white dark:bg-[#1A1D1A]'
-                    : 'border-[#E5E5E5] bg-[#F6F6F6] hover:border-[#1A1A1A]/30 dark:border-[#2E322E] dark:bg-[#1E211E] dark:hover:border-[#4B514B]'
+                tabIndex={activeVipVoucher ? -1 : 0}
+                aria-disabled={Boolean(activeVipVoucher)}
+                onKeyDown={(e) => {
+                  if (!activeVipVoucher && e.key === 'Enter') setPaymentMethod('cod');
+                }}
+                className={`rounded-xl border-2 p-4 transition-colors ${
+                  activeVipVoucher
+                    ? 'cursor-not-allowed border-[#E5E5E5] bg-[#F6F6F6] opacity-55 dark:border-[#262926] dark:bg-[#141614]'
+                    : paymentMethod === 'cod'
+                      ? 'cursor-pointer border-black bg-white dark:border-white dark:bg-[#1A1D1A]'
+                      : 'cursor-pointer border-[#E5E5E5] bg-[#F6F6F6] hover:border-[#1A1A1A]/30 dark:border-[#2E322E] dark:bg-[#1E211E] dark:hover:border-[#4B514B]'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -959,24 +1015,26 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                         Option 2: Cash on Pickup (COD)
                       </p>
                       <p className="text-xs text-[#6B6B6B] dark:text-[#A3A8A3]">
-                        Pay directly at the merchant counter
+                        {activeVipVoucher
+                          ? 'Hanya untuk pembelian reguler (non-voucher VIP)'
+                          : 'Pay directly at the merchant counter'}
                       </p>
                     </div>
                   </div>
                   <div
                     className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${
-                      paymentMethod === 'cod'
+                      paymentMethod === 'cod' && !activeVipVoucher
                         ? 'border-black bg-black dark:border-white dark:bg-white'
                         : 'border-[#CFC4C5] dark:border-[#4B514B]'
                     }`}
                   >
-                    {paymentMethod === 'cod' && (
+                    {paymentMethod === 'cod' && !activeVipVoucher && (
                       <div className="h-2 w-2 rounded-full bg-white dark:bg-[#0D0E0D]" />
                     )}
                   </div>
                 </div>
 
-                {paymentMethod === 'cod' && (
+                {paymentMethod === 'cod' && !activeVipVoucher && (
                   <div className="mt-3 rounded-lg border border-[#E5E5E5] bg-[#F6F6F6] p-3 text-xs leading-relaxed text-[#4C4546] dark:border-[#2E322E] dark:bg-[#161816] dark:text-[#C8CDC8]">
                     Your surprise bag will be held until <strong>{listing.pickupWindow}</strong>.
                     Payment of <strong>{formatRupiah(totalAmount)}</strong> is made directly in cash
@@ -1029,12 +1087,15 @@ export const CheckoutFlow: React.FC<CheckoutFlowProps> = ({
                     <button
                       type="button"
                       onClick={() => {
+                        setSelectedVoucherId(null);
                         setPaymentMethod('cod');
                         setPaidStep(3);
                       }}
                       className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[#F6F6F6] font-display text-sm font-semibold text-[#1A1A1A] hover:bg-[#EAE7E7] dark:bg-[#1E211E] dark:text-[#F5F5F5] dark:hover:bg-[#272B27]"
                     >
-                      Switch to Cash on Pickup
+                      {activeVipVoucher
+                        ? 'Lepas Voucher VIP & Ganti ke COD'
+                        : 'Switch to Cash on Pickup'}
                     </button>
                   </div>
                 </>

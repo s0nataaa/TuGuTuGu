@@ -1482,17 +1482,35 @@ export const INITIAL_CUSTOMER_REPORTS: CustomerReport[] = [
   },
 ];
 
-// ==================== TUGUTUGU VIP PLANS & VOUCHERS ====================
+// ==================== TUGUTUGU VIP PLANS, DONATION & VOUCHERS ====================
+// Konstanta donasi dihitung dari PENDAPATAN langganan VIP (10% = 0.10, mudah diubah)
+export const VIP_DONATION_RATE = 0.1;
+
+export const POTENTIAL_IMPACT_PARTNER = {
+  name: 'Global FoodBanking Network',
+  roleLabel: 'Our Impact Partner',
+} as const;
+
+export const VIP_DONATION_BANNER_IMAGE = '/src/assets/images/vip_donation_volunteers.png';
+
+export const SIMULATED_COMMUNITY_VIP_DONATION = 18450000;
+
+export function calculateVipDonation(subscriptionRevenue: number): number {
+  if (subscriptionRevenue <= 0) return 0;
+  return Math.round(subscriptionRevenue * VIP_DONATION_RATE);
+}
+
 export const DEFAULT_VIP_MEMBERSHIP: VipMembershipState = {
   isActive: false,
   tier: 'regular',
-  planId: 'reg-1m',
+  planId: 'reg-3m-new',
   planLabel: 'Belum Berlangganan',
   pricePaid: 0,
   paymentProvider: 'GoPay',
   activatedAtLabel: '-',
   expiresLabel: '-',
   autoRenew: false,
+  hasUsedNewMemberPromo: false,
 };
 
 export const VIP_PLANS: VipPlanOption[] = [
@@ -1505,9 +1523,25 @@ export const VIP_PLANS: VipPlanOption[] = [
     price: 14900,
     monthlyEquivalentLabel: 'Rp 14.900 / bln',
     highlights: [
-      'Voucher Diskon Harian 20% + Voucher Diskon Besar',
-      'Promo Tebus Murah Rp 1 di mitra Bakery & Coffee',
-      'Akses VIP Day setiap tgl 15 & CS Prioritas 24/7',
+      'Voucher Diskon Ekstra 20% + Voucher Diskon Besar Rp 25rb',
+      'Promo Tebus Murah Rp 1 di mitra Bakery, Drinks & Deli',
+      'Akses VIP Day tgl 15 & CS Prioritas 24/7',
+    ],
+  },
+  {
+    id: 'reg-3m-new',
+    tier: 'regular',
+    name: 'TuGuTuGu VIP Reguler',
+    durationLabel: '3 Bulan',
+    durationMonths: 3,
+    price: 29900,
+    monthlyEquivalentLabel: 'Rp 9.967 / bln',
+    promoLabel: 'Promo Member Baru (1× per akun)',
+    isNewMemberOnly: true,
+    highlights: [
+      'Harga spesial pengguna baru untuk 3 bulan penuh (sekali per akun)',
+      'Lengkap: Diskon Ekstra 20%, Diskon Besar & Tebus Rp 1',
+      'Akses VIP Day tanggal 15 & CS Prioritas 24/7',
     ],
   },
   {
@@ -1516,9 +1550,9 @@ export const VIP_PLANS: VipPlanOption[] = [
     name: 'TuGuTuGu VIP Reguler',
     durationLabel: '3 Bulan',
     durationMonths: 3,
-    price: 28900,
-    monthlyEquivalentLabel: 'Rp 9.633 / bln',
-    promoLabel: 'Hemat 35%',
+    price: 39900,
+    monthlyEquivalentLabel: 'Rp 13.300 / bln',
+    promoLabel: 'Lebih hemat dari 1 bln',
     highlights: [
       'Semua benefit VIP Reguler selama 3 bulan penuh',
       'Perpanjangan kuota voucher bulanan otomatis',
@@ -1531,11 +1565,11 @@ export const VIP_PLANS: VipPlanOption[] = [
     name: 'TuGuTuGu VIP Reguler',
     durationLabel: '6 Bulan',
     durationMonths: 6,
-    price: 29900,
-    monthlyEquivalentLabel: 'Rp 4.983 / bln',
-    promoLabel: 'Promo Member Baru',
+    price: 69900,
+    monthlyEquivalentLabel: 'Rp 11.650 / bln',
+    promoLabel: 'Hemat 22% per bln',
     highlights: [
-      'Paket paling hemat setara < Rp 5rb per bulan',
+      'Paket Reguler paling hemat per bulan untuk penyelamatan rutin',
       'Lengkap: Diskon 20%, Diskon Besar & Tebus Rp 1',
       'Akses TuGuTuGu VIP Day tanggal 15 (Diskon 50%)',
     ],
@@ -1546,13 +1580,13 @@ export const VIP_PLANS: VipPlanOption[] = [
     name: 'TuGuTuGu VIP+ (Plus)',
     durationLabel: '6 Bulan',
     durationMonths: 6,
-    price: 240000,
-    monthlyEquivalentLabel: 'Rp 40.000 / bln',
-    promoLabel: 'VIP+ Lifestyle',
+    price: 119000,
+    monthlyEquivalentLabel: 'Rp 19.833 / bln',
+    promoLabel: 'Fokus Kuliner & Ekstra',
     highlights: [
       'Seluruh benefit VIP Reguler + Voucher Ekstra Rp 30rb',
-      'Tebus Murah Rp 1 berlaku di semua kategori merchant',
-      'Bonus akses partner hiburan digital & CS Prioritas 24/7',
+      'Tebus Murah Rp 1 berlaku untuk semua kategori makanan',
+      'Bebas biaya layanan pickup & CS Prioritas 24/7',
     ],
   },
 ];
@@ -1562,81 +1596,93 @@ export const INITIAL_VIP_VOUCHERS: VipVoucher[] = [
     id: 'vip-tebus-1',
     code: 'VIPTEBUS1',
     title: 'Tebus Murah Rp 1 Pickup',
-    subtitle: 'Tebus 1 Surprise Bag Bakery, Kopi/Minuman, atau Deli jadi Rp 1 saat pickup',
+    subtitle:
+      'Tebus 1 Surprise Bag Bakery, Kopi/Minuman, atau Deli jadi Rp 1 · Promo GoPay (merchant terima penuh)',
     discountType: 'tebus_rp1',
     discountValue: 1,
     minSpend: 0,
     requiredTier: 'regular',
+    sponsorPartner: 'GoPay',
     applicableCategories: ['Bakery', 'Drinks', 'Snacks & Deli'],
-    tag: 'Tebus Rp 1',
-    validityLabel: 'Berlaku bulanan · 1 item/transaksi',
+    tag: 'Promo GoPay · Tebus Rp 1',
+    validityLabel: 'Wajib bayar GoPay · 1 item/transaksi',
     used: false,
   },
   {
     id: 'vip-daily-20',
     code: 'VIP20DAILY',
     title: 'Diskon Ekstra VIP 20%',
-    subtitle: 'Potongan 20% maks. Rp 15.000 di atas harga surplus semua kategori',
+    subtitle:
+      'Potongan 20% maks. Rp 15.000 di atas harga surplus · Promo ShopeePay (merchant terima penuh)',
     discountType: 'percent',
     discountValue: 20,
     maxDiscount: 15000,
     minSpend: 20000,
     requiredTier: 'regular',
-    tag: 'Diskon Berkala',
-    validityLabel: 'Semua kategori · Min. Rp 20rb',
+    sponsorPartner: 'ShopeePay',
+    tag: 'Promo ShopeePay · Diskon 20%',
+    validityLabel: 'Wajib bayar ShopeePay · Min. Rp 20rb',
     used: false,
   },
   {
     id: 'vip-day-15',
     code: 'VIPDAY50',
     title: 'VIP Day Tgl 15 · Diskon 50%',
-    subtitle: 'Promo spesial tanggal 15 potongan ekstra 50% s/d Rp 15.000',
+    subtitle:
+      'Promo spesial tanggal 15 potongan ekstra 50% s/d Rp 15.000 · Promo GoPay',
     discountType: 'percent',
     discountValue: 50,
     maxDiscount: 15000,
     minSpend: 15000,
     requiredTier: 'regular',
-    tag: 'VIP Day Tgl 15',
-    validityLabel: 'Spesial tgl 15 · Min. Rp 15rb',
+    sponsorPartner: 'GoPay',
+    tag: 'Promo GoPay · VIP Day Tgl 15',
+    validityLabel: 'Wajib bayar GoPay · Min. Rp 15rb',
     used: false,
   },
   {
     id: 'vip-big-25',
     code: 'VIPBESAR25',
     title: 'Voucher Diskon Besar Rp 25rb',
-    subtitle: 'Potongan langsung Rp 25.000 untuk bundle keluarga & pesanan bernilai tinggi',
+    subtitle:
+      'Potongan langsung Rp 25.000 untuk bundle keluarga & pesanan bernilai tinggi · Promo ShopeePay',
     discountType: 'fixed',
     discountValue: 25000,
     minSpend: 50000,
     requiredTier: 'regular',
-    tag: 'Diskon Besar',
-    validityLabel: 'Semua kategori · Min. Rp 50rb',
+    sponsorPartner: 'ShopeePay',
+    tag: 'Promo ShopeePay · Diskon Besar',
+    validityLabel: 'Wajib bayar ShopeePay · Min. Rp 50rb',
     used: false,
   },
   {
     id: 'vip-plus-tebus',
     code: 'VIPPLUSTEBUS1',
     title: 'VIP+ Tebus Rp 1 Semua Kategori',
-    subtitle: 'Eksklusif VIP+: tebus bag Meals, Desserts, Bakery, atau Groceries jadi Rp 1',
+    subtitle:
+      'Eksklusif VIP+: tebus bag Meals, Desserts, Bakery, atau Groceries jadi Rp 1 · Promo ShopeePay',
     discountType: 'tebus_rp1',
     discountValue: 1,
     minSpend: 0,
     requiredTier: 'plus',
-    tag: 'VIP+ Ekstra',
-    validityLabel: 'Khusus member VIP+ · Semua kategori',
+    sponsorPartner: 'ShopeePay',
+    tag: 'Promo ShopeePay · VIP+ Ekstra',
+    validityLabel: 'Wajib bayar ShopeePay · Semua kategori',
     used: false,
   },
   {
     id: 'vip-plus-30',
     code: 'VIPPLUS30',
     title: 'VIP+ Potongan Ekstra Rp 30rb',
-    subtitle: 'Voucher eksklusif member VIP+ potongan langsung Rp 30.000',
+    subtitle:
+      'Voucher eksklusif member VIP+ potongan langsung Rp 30.000 · Promo GoPay',
     discountType: 'fixed',
     discountValue: 30000,
     minSpend: 45000,
     requiredTier: 'plus',
-    tag: 'VIP+ Ekstra',
-    validityLabel: 'Khusus member VIP+ · Min. Rp 45rb',
+    sponsorPartner: 'GoPay',
+    tag: 'Promo GoPay · VIP+ Ekstra',
+    validityLabel: 'Wajib bayar GoPay · Min. Rp 45rb',
     used: false,
   },
 ];

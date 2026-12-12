@@ -6,7 +6,7 @@ export type FoodCategory =
   | 'Groceries'
   | 'Snacks & Deli';
 
-export type ConsumerTab = 'home' | 'search' | 'explore' | 'orders' | 'profile';
+export type ConsumerTab = 'home' | 'search' | 'explore' | 'orders' | 'profile' | 'impact';
 
 export type EWalletProvider = 'GoPay' | 'ShopeePay';
 
@@ -231,6 +231,7 @@ export interface OrderRecord {
   createdAt: string;
   appliedVipVoucherCode?: string;
   vipDiscountAmount?: number;
+  vipSponsorPartner?: EWalletProvider;
   // --- diisi oleh src/api (data dari DB) ---
   orderId?: string; // uuid di DB. `id` di atas = kode order yang tampil (TG-123456)
   qrToken?: string; // isi QR untuk consumer (jangan ditampilkan sebagai teks)
@@ -239,7 +240,7 @@ export interface OrderRecord {
 
 export type VipTier = 'regular' | 'plus';
 
-export type VipPlanId = 'reg-1m' | 'reg-3m' | 'reg-6m' | 'plus-6m';
+export type VipPlanId = 'reg-1m' | 'reg-3m-new' | 'reg-3m' | 'reg-6m' | 'plus-6m';
 
 export interface VipPlanOption {
   id: VipPlanId;
@@ -250,6 +251,7 @@ export interface VipPlanOption {
   price: number;
   monthlyEquivalentLabel: string;
   promoLabel?: string;
+  isNewMemberOnly?: boolean;
   highlights: string[];
 }
 
@@ -263,6 +265,20 @@ export interface VipMembershipState {
   activatedAtLabel: string;
   expiresLabel: string;
   autoRenew: boolean;
+  hasUsedNewMemberPromo?: boolean;
+}
+
+export interface VipSubscriptionReceipt {
+  id: string;
+  planId: VipPlanId;
+  planName: string;
+  tier: VipTier;
+  pricePaid: number;
+  donationAmount: number;
+  donationRatePercent: number;
+  partnerName: string;
+  paymentProvider: EWalletProvider;
+  createdAt: string;
 }
 
 export type VipVoucherDiscountType = 'percent' | 'fixed' | 'tebus_rp1';
@@ -277,6 +293,7 @@ export interface VipVoucher {
   maxDiscount?: number;
   minSpend: number;
   requiredTier: VipTier;
+  sponsorPartner: EWalletProvider;
   applicableCategories?: FoodCategory[];
   tag: string;
   validityLabel: string;

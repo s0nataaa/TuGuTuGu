@@ -3,6 +3,7 @@ import {
   Check,
   CheckCircle2,
   Headphones,
+  HeartHandshake,
   Loader2,
   Lock,
   Sparkles,
@@ -16,7 +17,13 @@ import {
   VipPlanId,
   VipVoucher,
 } from '../types/marketplace';
-import { VIP_PLANS, formatRupiah } from '../data/mockMarketplace';
+import {
+  POTENTIAL_IMPACT_PARTNER,
+  VIP_DONATION_RATE,
+  VIP_PLANS,
+  calculateVipDonation,
+  formatRupiah,
+} from '../data/mockMarketplace';
 import { BrandLogo } from './BrandLogo';
 import { VipLogo } from './VipLogo';
 
@@ -45,10 +52,13 @@ export const VipHubModal: React.FC<VipHubModalProps> = ({
   onCancelMembership,
   onUseVoucherInSearch,
 }) => {
+  const getDefaultPlanId = (): VipPlanId => {
+    if (vipMembership.isActive) return vipMembership.planId;
+    return vipMembership.hasUsedNewMemberPromo ? 'reg-3m' : 'reg-3m-new';
+  };
+
   const [activeTab, setActiveTab] = useState<VipHubTab>(initialTab);
-  const [selectedPlanId, setSelectedPlanId] = useState<VipPlanId>(
-    vipMembership.isActive ? vipMembership.planId : 'reg-6m'
-  );
+  const [selectedPlanId, setSelectedPlanId] = useState<VipPlanId>(getDefaultPlanId);
   const [selectedWallet, setSelectedWallet] = useState<EWalletProvider>(defaultWallet);
   const [activating, setActivating] = useState(false);
   const [justActivatedMsg, setJustActivatedMsg] = useState<string | null>(null);
@@ -56,12 +66,25 @@ export const VipHubModal: React.FC<VipHubModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setActiveTab(initialTab);
-      setSelectedPlanId(vipMembership.isActive ? vipMembership.planId : 'reg-6m');
+      setSelectedPlanId(
+        vipMembership.isActive
+          ? vipMembership.planId
+          : vipMembership.hasUsedNewMemberPromo
+            ? 'reg-3m'
+            : 'reg-3m-new'
+      );
       setSelectedWallet(defaultWallet);
       setActivating(false);
       setJustActivatedMsg(null);
     }
-  }, [isOpen, initialTab, vipMembership.isActive, vipMembership.planId, defaultWallet]);
+  }, [
+    isOpen,
+    initialTab,
+    vipMembership.isActive,
+    vipMembership.planId,
+    vipMembership.hasUsedNewMemberPromo,
+    defaultWallet,
+  ]);
 
   if (!isOpen) return null;
 
@@ -215,15 +238,20 @@ export const VipHubModal: React.FC<VipHubModalProps> = ({
                   {VIP_PLANS.map((plan) => {
                     const selected = selectedPlanId === plan.id;
                     const isCurrentPlan = vipMembership.isActive && vipMembership.planId === plan.id;
+                    const newMemberBlocked =
+                      Boolean(plan.isNewMemberOnly) && Boolean(vipMembership.hasUsedNewMemberPromo);
                     return (
                       <button
                         key={plan.id}
                         type="button"
+                        disabled={newMemberBlocked}
                         onClick={() => setSelectedPlanId(plan.id)}
                         className={`w-full rounded-xl border p-4 text-left transition-colors ${
-                          selected
-                            ? 'border-[#006D37] bg-[#06C167]/8 ring-1 ring-[#006D37] dark:border-[#06C167] dark:bg-[#06C167]/12 dark:ring-[#06C167]'
-                            : 'border-[#E5E5E5] bg-white hover:bg-[#F6F6F6] dark:border-[#2E322E] dark:bg-[#161816] dark:hover:bg-[#1E211E]'
+                          newMemberBlocked
+                            ? 'cursor-not-allowed border-[#E5E5E5] bg-[#F6F6F6] opacity-55 dark:border-[#262926] dark:bg-[#141614]'
+                            : selected
+                              ? 'border-[#006D37] bg-[#06C167]/8 ring-1 ring-[#006D37] dark:border-[#06C167] dark:bg-[#06C167]/12 dark:ring-[#06C167]'
+                              : 'border-[#E5E5E5] bg-white hover:bg-[#F6F6F6] dark:border-[#2E322E] dark:bg-[#161816] dark:hover:bg-[#1E211E]'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-3">
@@ -234,6 +262,7 @@ export const VipHubModal: React.FC<VipHubModalProps> = ({
                               {plan.durationLabel}
                               {plan.promoLabel ? ` · ${plan.promoLabel}` : ''}
                               {isCurrentPlan ? ' · Paket Saat Ini' : ''}
+                              {newMemberBlocked ? ' · Sudah Terpakai' : ''}
                             </p>
                             <p className="mt-0.5 font-display text-sm font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
                               {plan.name} ({plan.durationLabel})
@@ -260,6 +289,18 @@ export const VipHubModal: React.FC<VipHubModalProps> = ({
                       </button>
                     );
                   })}
+                </div>
+
+                {/* Satu baris info nominal donasi dari paket yang dipilih */}
+                <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-[#06C167]/35 bg-[#06C167]/10 px-3.5 py-2.5 text-xs text-[#005228] dark:border-[#06C167]/30 dark:bg-[#06C167]/12 dark:text-[#A7F3D0]">
+                  <HeartHandshake className="h-4 w-4 shrink-0 text-[#006D37] dark:text-[#06C167]" />
+                  <span>
+                    Donasi ke food bank ({POTENTIAL_IMPACT_PARTNER.roleLabel},{' '}
+                    {Math.round(VIP_DONATION_RATE * 100)}% pendapatan):{' '}
+                    <strong className="tabular-nums">
+                      {formatRupiah(calculateVipDonation(selectedPlan.price))}
+                    </strong>
+                  </span>
                 </div>
               </div>
 
@@ -373,13 +414,20 @@ export const VipHubModal: React.FC<VipHubModalProps> = ({
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
-                          <p className="text-[11px] font-medium text-[#6B6B6B] dark:text-[#A3A8A3]">
-                            {voucher.tag} ·{' '}
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#6B6B6B] dark:text-[#A3A8A3]">
+                            <BrandLogo
+                              brand={voucher.sponsorPartner === 'GoPay' ? 'gopay' : 'shopeepay'}
+                              size="xs"
+                              className="h-3.5 w-3.5"
+                            />
+                            <span>{voucher.tag}</span>
+                            <span aria-hidden="true">·</span>
                             <span className="font-mono font-semibold text-[#1A1A1A] dark:text-[#F5F5F5]">
                               {voucher.code}
-                            </span>{' '}
-                            · {voucher.validityLabel}
-                          </p>
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>{voucher.validityLabel}</span>
+                          </div>
                           <h4 className="mt-1 font-display text-sm font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
                             {voucher.title}
                           </h4>

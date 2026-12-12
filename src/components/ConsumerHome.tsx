@@ -32,6 +32,8 @@ import {
   HERO_BANNER_IMAGE,
   LOCATION_OPTIONS,
   MIDNIGHT_BANNER_IMAGE,
+  POTENTIAL_IMPACT_PARTNER,
+  VIP_DONATION_BANNER_IMAGE,
 } from '../data/mockMarketplace';
 import { FoodCard } from './FoodCard';
 import { HorizontalCarousel } from './HorizontalCarousel';
@@ -50,6 +52,7 @@ interface ConsumerHomeProps {
   onSelectListing: (listing: FoodListing) => void;
   onQuickAction: (listing: FoodListing) => void;
   onOpenVipHub: (tab?: 'packages' | 'vouchers') => void;
+  onOpenImpact?: () => void;
 }
 
 const CATEGORIES: {
@@ -90,6 +93,7 @@ export const ConsumerHome: React.FC<ConsumerHomeProps> = ({
   onSelectListing,
   onQuickAction,
   onOpenVipHub,
+  onOpenImpact,
 }) => {
   const [searchText, setSearchText] = useState('');
   const [locationOpen, setLocationOpen] = useState(false);
@@ -353,7 +357,7 @@ export const ConsumerHome: React.FC<ConsumerHomeProps> = ({
         </div>
       </section>
 
-      {/* TUGUTUGU VIP COMPACT BANNER */}
+      {/* TUGUTUGU VIP DONATION BANNER (Sesuai desain terlampir) */}
       {(() => {
         const usableVipVouchers = vipMembership.isActive
           ? vipVouchers.filter(
@@ -362,34 +366,79 @@ export const ConsumerHome: React.FC<ConsumerHomeProps> = ({
           : 0;
         return (
           <section aria-label="TuGuTuGu VIP">
-            <div className="relative flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-[#06C167]/50 bg-[#0A0E0B] p-4 text-white sm:flex-row sm:items-center sm:px-5 sm:py-4">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(6,193,103,0.28),transparent_60%),radial-gradient(ellipse_at_bottom_left,rgba(0,109,55,0.2),transparent_55%)]"
-              />
-              <div className="relative z-10 flex items-start gap-3.5">
-                <VipLogo size="md" />
-                <div className="min-w-0">
+            <div className="relative flex flex-col overflow-hidden rounded-2xl border border-[#06C167]/55 bg-gradient-to-r from-[#041A0F] via-[#08301B] to-[#041A0F] text-white shadow-[0_0_24px_rgba(6,193,103,0.18)] md:flex-row md:items-stretch">
+              {/* Left & Center: Logos + Copy */}
+              <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center gap-3 p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-4">
+                <div className="flex shrink-0 flex-wrap items-center gap-3">
+                  <VipLogo size="md" />
+                  <button
+                    type="button"
+                    onClick={() => onOpenImpact?.()}
+                    className="flex items-center border-l border-white/20 pl-3 text-left transition-opacity hover:opacity-85"
+                    title="Lihat Halaman Impact"
+                  >
+                    <img
+                      src="/assets/aistudio/image_d844cf4f.png"
+                      alt={POTENTIAL_IMPACT_PARTNER.name}
+                      className="h-12 w-auto rounded-xl bg-[#0E5B60] px-2.5 py-1 ring-1 ring-white/15 sm:h-14"
+                    />
+                  </button>
+                </div>
+
+                <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold text-[#06C167]">
-                    {vipMembership.isActive
-                      ? `${vipMembership.planLabel} · ${usableVipVouchers} voucher siap pakai`
-                      : 'TuGuTuGu VIP · Mulai Rp 14.900/bln via GoPay & ShopeePay'}
+                    TuGuTuGu VIP · Sebagian dari Setiap Langganan Didonasikan
                   </p>
-                  <h2 className="mt-0.5 font-display text-sm font-bold text-white sm:text-base">
-                    {vipMembership.isActive
-                      ? 'Nikmati Diskon Ekstra 20%, Tebus Rp 1 & VIP Day Tgl 15'
-                      : 'Buka Diskon Ekstra 20%, Tebus Murah Rp 1 & VIP Day Tgl 15'}
+                  <h2 className="mt-0.5 font-display text-sm font-bold leading-snug text-white sm:text-base">
+                    Belanja Hemat &amp; Berbagi Makanan untuk yang Membutuhkan
                   </h2>
+                  {vipMembership.isActive && (
+                    <p className="mt-0.5 text-[11px] text-[#C5D1CA]">
+                      {vipMembership.planLabel} · {usableVipVouchers} voucher siap pakai
+                    </p>
+                  )}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => onOpenVipHub(vipMembership.isActive ? 'vouchers' : 'packages')}
-                className="relative z-10 inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#06C167] px-4 font-display text-xs font-bold text-[#00210D] whitespace-nowrap transition-colors hover:bg-[#05b05d]"
-              >
-                <span>{vipMembership.isActive ? 'Buka Dompet Voucher' : 'Lihat Paket VIP'}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+
+              {/* Right-Center: Clear Unobstructed Volunteer Photo (Desktop/Tablet) */}
+              <div className="relative hidden shrink-0 overflow-hidden md:block md:w-52 lg:w-64">
+                <img
+                  src={VIP_DONATION_BANNER_IMAGE}
+                  alt="Relawan berbagi paket makanan kepada warga"
+                  className="h-full w-full object-cover object-[center_35%]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-[#08301B] to-transparent"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#041A0F] to-transparent"
+                />
+              </div>
+
+              {/* Mobile: Clear Volunteer Photo Strip */}
+              <div className="px-4 md:hidden">
+                <div className="relative h-32 w-full overflow-hidden rounded-xl border border-white/15">
+                  <img
+                    src={VIP_DONATION_BANNER_IMAGE}
+                    alt="Relawan berbagi paket makanan kepada warga"
+                    className="h-full w-full object-cover object-[center_25%]"
+                  />
+                </div>
+              </div>
+
+              {/* Far Right: CTA Button */}
+              <div className="relative z-10 flex shrink-0 items-center p-4 md:py-4 md:pr-5 md:pl-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenVipHub('packages')}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#06C167] px-4 font-display text-xs font-bold text-[#00210D] whitespace-nowrap shadow-sm transition-colors hover:bg-[#05b05d] md:w-auto"
+                >
+                  <span>Lihat Paket VIP</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </section>
         );
@@ -540,6 +589,9 @@ export const ConsumerHome: React.FC<ConsumerHomeProps> = ({
             <h2 id="sec-free-food" className="mt-0.5 font-display text-lg font-bold text-[#1A1A1A] sm:text-xl dark:text-[#F5F5F5]">
               Free Food, Zero Cost
             </h2>
+            <p className="mt-0.5 text-xs text-[#4C4546] dark:text-[#C8CDC8]">
+              Pengklaim: Komunitas Warga &amp; <strong className="text-[#006D37] dark:text-[#06C167]">Food Bank Partner</strong>
+            </p>
           </div>
           <span className="rounded-full bg-[#06C167] px-2.5 py-1 text-[11px] font-bold text-[#00210D] tabular-nums sm:px-3 sm:text-xs">
             {freeFood.reduce((acc, f) => acc + f.stock, 0)} free claims left

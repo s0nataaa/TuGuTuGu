@@ -9,6 +9,7 @@ import {
   Database,
   Globe,
   Headphones,
+  HeartHandshake,
   HelpCircle,
   Info,
   Leaf,
@@ -38,12 +39,16 @@ import {
   LocationOption,
   OrderRecord,
   VipMembershipState,
+  VipSubscriptionReceipt,
   VipVoucher,
   WishlistAlert,
 } from '../types/marketplace';
 import {
   INITIAL_WISHLIST_ALERTS,
   LOCATION_OPTIONS,
+  POTENTIAL_IMPACT_PARTNER,
+  VIP_DONATION_RATE,
+  calculateVipDonation,
   formatRupiah,
 } from '../data/mockMarketplace';
 import { ShareImpactModal } from './ShareImpactModal';
@@ -66,7 +71,9 @@ interface ConsumerProfileProps {
   orders: OrderRecord[];
   vipMembership: VipMembershipState;
   vipVouchers: VipVoucher[];
+  vipReceipts?: VipSubscriptionReceipt[];
   onOpenVipHub: (tab?: 'packages' | 'vouchers') => void;
+  onOpenImpact?: () => void;
   onOpenMerchantLogin: () => void;
   onOpenMerchantRegister: () => void;
   onNavigateOrders: () => void;
@@ -164,7 +171,9 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
   orders,
   vipMembership,
   vipVouchers,
+  vipReceipts = [],
   onOpenVipHub,
+  onOpenImpact,
   onOpenMerchantLogin,
   onOpenMerchantRegister,
   onNavigateOrders,
@@ -473,49 +482,68 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
         return (
           <section
             aria-label="Status TuGuTuGu VIP"
-            className="relative overflow-hidden rounded-2xl border border-[#06C167]/50 bg-[#0A0E0B] p-4 text-white sm:p-5"
+            className="relative overflow-hidden rounded-2xl border border-[#06C167]/50 bg-gradient-to-r from-[#041A0F] via-[#08301B] to-[#041A0F] p-4 text-white shadow-[0_0_24px_rgba(6,193,103,0.14)] sm:p-5"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(6,193,103,0.28),transparent_60%),radial-gradient(ellipse_at_bottom_left,rgba(0,109,55,0.2),transparent_55%)]"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(6,193,103,0.24),transparent_60%)]"
             />
-            <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3.5">
-                <VipLogo size="lg" />
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#06C167]">
+            <div className="relative z-10 flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <div className="min-w-0 flex-1 space-y-2 sm:flex sm:items-center sm:gap-4 sm:space-y-0">
+                <div className="flex items-center gap-3 sm:block sm:shrink-0">
+                  <VipLogo size="md" />
+                  <div className="min-w-0 flex-1 sm:hidden">
+                    <p className="truncate text-[11px] font-semibold text-[#06C167]">
+                      {vipMembership.isActive
+                        ? `${vipMembership.tier === 'plus' ? 'VIP+ (Plus)' : 'VIP Reguler'} · s/d ${vipMembership.expiresLabel}`
+                        : 'Mulai Rp 14.900/bln · GoPay & ShopeePay'}
+                    </p>
+                    <h2 className="mt-0.5 truncate font-display text-sm font-bold text-white">
+                      {vipMembership.isActive
+                        ? `${vipMembership.planLabel}`
+                        : 'Gabung TuGuTuGu VIP'}
+                    </h2>
+                  </div>
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="hidden text-xs font-semibold text-[#06C167] sm:block">
                     {vipMembership.isActive
                       ? `${vipMembership.tier === 'plus' ? 'VIP+ (Plus)' : 'VIP Reguler'} · Aktif s/d ${vipMembership.expiresLabel}`
                       : 'Non-VIP · Mulai Rp 14.900/bulan via GoPay / ShopeePay'}
                   </p>
-                  <h2 className="mt-0.5 font-display text-base font-bold text-white">
+                  <h2 className="mt-0.5 hidden font-display text-base font-bold text-white sm:block">
                     {vipMembership.isActive
                       ? `${vipMembership.planLabel} (${usableVouchers} Voucher Tersedia)`
                       : 'Gabung TuGuTuGu VIP'}
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#C5D1CA]">
+                  <p className="text-xs leading-relaxed text-[#C5D1CA] sm:mt-0.5">
                     {vipMembership.isActive
-                      ? `Pembayaran ${vipMembership.paymentProvider} · CS Prioritas 24/7 aktif`
+                      ? `${usableVouchers} voucher siap pakai · Pembayaran ${vipMembership.paymentProvider} · CS Prioritas 24/7 aktif`
                       : 'Dapatkan Diskon 20%, Tebus Murah Rp 1 saat pickup & VIP Day tanggal 15.'}
                   </p>
                 </div>
               </div>
 
-              <div className="flex shrink-0 flex-wrap gap-2">
+              <div
+                className={`grid shrink-0 gap-2 sm:flex sm:flex-wrap sm:items-center ${
+                  vipMembership.isActive ? 'grid-cols-2' : 'grid-cols-1'
+                }`}
+              >
                 {vipMembership.isActive && (
                   <button
                     type="button"
                     onClick={() => onOpenVipHub('vouchers')}
-                    className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 font-display text-xs font-semibold text-white hover:bg-white/15"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 font-display text-xs font-semibold text-white whitespace-nowrap hover:bg-white/15 sm:w-auto sm:px-3.5"
                   >
-                    <Ticket className="h-3.5 w-3.5 text-[#06C167]" />
-                    <span>Dompet Voucher ({usableVouchers})</span>
+                    <Ticket className="h-3.5 w-3.5 shrink-0 text-[#06C167]" />
+                    <span className="truncate">Voucher ({usableVouchers})</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => onOpenVipHub('packages')}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#06C167] px-4 font-display text-xs font-bold text-[#00210D] hover:bg-[#05b05d]"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#06C167] px-4 font-display text-xs font-bold text-[#00210D] whitespace-nowrap hover:bg-[#05b05d] sm:w-auto"
                 >
                   <span>{vipMembership.isActive ? 'Kelola Paket' : 'Lihat Paket VIP'}</span>
                 </button>
@@ -561,6 +589,48 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
             </p>
           </div>
         </div>
+
+        {/* Kartu Kontribusimu (Total donasi dari langganan VIP) */}
+        {(() => {
+          const totalVipDonation =
+            vipReceipts.length > 0
+              ? vipReceipts.reduce((sum, r) => sum + r.donationAmount, 0)
+              : vipMembership.isActive
+                ? calculateVipDonation(vipMembership.pricePaid)
+                : 0;
+          return (
+            <div className="mt-3 flex flex-col justify-between gap-3 rounded-2xl border border-[#06C167]/40 bg-[#06C167]/[0.07] p-4 sm:flex-row sm:items-center dark:border-[#06C167]/35 dark:bg-[#06C167]/12">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#06C167] text-[#00210D]">
+                  <HeartHandshake className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="font-display text-sm font-bold text-[#1A1A1A] dark:text-[#F5F5F5]">
+                    Kontribusimu
+                  </p>
+                  <p className="mt-0.5 font-display text-lg font-bold text-[#006D37] tabular-nums dark:text-[#06C167]">
+                    {formatRupiah(totalVipDonation)}
+                  </p>
+                  <p className="text-[11px] text-[#4C4546] dark:text-[#C8CDC8]">
+                    Total donasi ({Math.round(VIP_DONATION_RATE * 100)}% pendapatan langganan VIPmu) ·{' '}
+                    {POTENTIAL_IMPACT_PARTNER.roleLabel}: {POTENTIAL_IMPACT_PARTNER.name}
+                  </p>
+                </div>
+              </div>
+
+              {onOpenImpact && (
+                <button
+                  type="button"
+                  onClick={onOpenImpact}
+                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#06C167]/50 bg-white px-3.5 text-xs font-bold text-[#006D37] transition-colors hover:bg-[#06C167]/10 dark:bg-[#161816] dark:text-[#06C167] dark:hover:bg-[#1E211E]"
+                >
+                  <span>Halaman Impact</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          );
+        })()}
       </section>
 
       {/* PROMINENT MERCHANT ACCESS CTA — Directly inside Profile Screen */}
@@ -722,7 +792,7 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
                   About TuGuTuGu &amp; Privacy
                 </p>
                 <p className="truncate text-xs text-[#6B6B6B] dark:text-[#A3A8A3]">
-                  Versi prototype v1.0 · Penyimpanan lokal aktif
+                  Versi v1.0 · Penyimpanan lokal aktif
                 </p>
               </div>
             </div>
@@ -1135,11 +1205,11 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
                   <button
                     type="button"
                     onClick={() =>
-                      showToast('Simulasi alert terkirim: Kuro Midnight Kitchen baru drop 2 bag!')
+                      showToast('Notifikasi alert terkirim: Kuro Midnight Kitchen baru drop 2 bag!')
                     }
                     className="min-h-[44px] w-full rounded-xl bg-black font-display text-xs font-semibold text-white hover:bg-[#1B1B1B] dark:bg-[#06C167] dark:text-[#00210D] dark:hover:bg-[#05b05d]"
                   >
-                    Kirim Simulasi Notifikasi Alert
+                    Kirim Notifikasi Alert
                   </button>
                 </>
               )}
@@ -1258,7 +1328,7 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
                             }
                             setNewPassword('');
                             setShowPasswordForm(false);
-                            showToast('Kata sandi berhasil diperbarui (simulasi)');
+                            showToast('Kata sandi berhasil diperbarui');
                           }}
                           className="min-h-[40px] rounded-lg bg-black px-3 text-xs font-semibold text-white dark:bg-[#06C167] dark:text-[#00210D]"
                         >
@@ -1273,12 +1343,12 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
                         onClick={() => {
                           onResetDemoData();
                           setActiveModal(null);
-                          showToast('Data prototype berhasil direset');
+                          showToast('Data akun berhasil direset');
                         }}
                         className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#F9C6BE] bg-[#FFF0ED] text-xs font-semibold text-[#B42318] dark:border-[#5C231D] dark:bg-[#2B1412] dark:text-[#FCA5A5]"
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
-                        Reset Data Prototype ke Awal
+                        Reset Data ke Awal
                       </button>
                     )}
                   </div>
@@ -1464,8 +1534,8 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
                       TuGuTuGu Food Rescue Marketplace
                     </p>
                     <p className="mt-1">
-                      Versi Prototype UI/UX (PWA). Membantu konsumen menyelamatkan makanan surplus
-                      berkualitas dari toko &amp; restoran lokal dengan harga terjangkau atau gratis.
+                      Membantu konsumen menyelamatkan makanan surplus berkualitas dari toko &amp;
+                      restoran lokal dengan harga terjangkau atau gratis.
                     </p>
                   </div>
                   <div className="rounded-xl border border-[#E5E5E5] bg-white p-4 dark:border-[#2E322E] dark:bg-[#1E211E]">
@@ -1473,10 +1543,9 @@ export const ConsumerProfile: React.FC<ConsumerProfileProps> = ({
                       Privasi &amp; Penyimpanan Lokal
                     </p>
                     <p className="mt-1">
-                      Pada mode prototype ini, seluruh perubahan profil, lokasi,
-                      e-wallet default, preferensi diet, dan pengaturan alert disimpan secara lokal di
-                      perangkatmu (<code className="font-mono">localStorage</code>) tanpa dikirim ke
-                      server eksternal.
+                      Seluruh perubahan profil, lokasi, e-wallet default, preferensi diet, dan
+                      pengaturan alert disimpan secara lokal di perangkatmu (
+                      <code className="font-mono">localStorage</code>).
                     </p>
                   </div>
                 </div>

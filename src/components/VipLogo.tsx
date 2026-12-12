@@ -28,11 +28,11 @@ export const VipLogo: React.FC<VipLogoProps> = ({ size = 'md', className = '' })
 
   return (
     <span
-      className={`inline-flex shrink-0 flex-col items-center justify-center border border-[#06C167]/75 bg-white text-center leading-tight shadow-xs select-none ${s.box} ${className}`}
+      className={`inline-flex shrink-0 flex-col items-center justify-center border border-[#06C167]/80 bg-[#008744] text-center leading-tight shadow-xs select-none ${s.box} ${className}`}
       aria-label="TuGuTuGu VIP"
     >
       <span className={`font-display font-extrabold tracking-tight ${s.top}`}>
-        <span className="text-[#006D37]">TuGu</span>
+        <span className="text-white">TuGu</span>
         <span className="text-black">TuGu</span>
       </span>
       <span

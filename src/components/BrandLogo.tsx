@@ -24,27 +24,11 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
   if (brand === 'gopay') {
     return (
-      <span
-        className={`inline-flex shrink-0 items-center justify-center bg-[#00AED6] shadow-xs ${sizeClass} ${className}`}
-        aria-hidden="true"
-      >
-        <svg viewBox="0 0 24 24" className="h-[68%] w-[68%]" fill="none">
-          <rect
-            x="3"
-            y="6"
-            width="18"
-            height="12"
-            rx="3.2"
-            fill="#FFFFFF"
-          />
-          <path
-            d="M15 9.6H21V14.4H15C13.67 14.4 12.6 13.33 12.6 12C12.6 10.67 13.67 9.6 15 9.6Z"
-            fill="#00AED6"
-          />
-          <circle cx="15.3" cy="12" r="1.25" fill="#FFFFFF" />
-          <circle cx="7.8" cy="12" r="2.2" fill="#00AED6" />
-        </svg>
-      </span>
+      <img
+        src="/assets/aistudio/image_37affc14.png"
+        alt="GoPay"
+        className={`inline-block shrink-0 overflow-hidden object-cover shadow-xs ${sizeClass} ${className}`}
+      />
     );
   }
 
@@ -65,7 +49,17 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     );
   }
 
-  // Shopee & ShopeePay share the iconic #EE4D2D shopping bag + crisp S emblem
+  if (brand === 'shopeepay') {
+    return (
+      <img
+        src="/assets/aistudio/image_1e8b1802.png"
+        alt="ShopeePay"
+        className={`inline-block shrink-0 overflow-hidden object-cover shadow-xs ${sizeClass} ${className}`}
+      />
+    );
+  }
+
+  // Shopee shares the iconic #EE4D2D shopping bag + crisp S emblem
   return (
     <span
       className={`inline-flex shrink-0 items-center justify-center bg-[#EE4D2D] shadow-xs ${sizeClass} ${className}`}
@@ -88,9 +82,6 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           strokeWidth="1.75"
           strokeLinecap="round"
         />
-        {brand === 'shopeepay' && (
-          <circle cx="17.2" cy="17.2" r="2.1" fill="#EE4D2D" stroke="#FFFFFF" strokeWidth="1.2" />
-        )}
       </svg>
     </span>
   );
