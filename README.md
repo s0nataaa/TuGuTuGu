@@ -1,103 +1,77 @@
-# TuGuTuGu
+<p align="center">
+  <img src="./public/assets/aistudio/TuguTugu_Logo_fab5865f.jpg" width="128" alt="TuGuTuGu logo">
+</p>
 
-**TuGuTuGu** is a surplus dining and food rescue marketplace web application connecting local bakeries, cafes, restaurants, and groceries with diners looking for end-of-day surplus food at discounted prices or free community shares.
+<h1 align="center">TuGuTuGu</h1>
 
-> **Status:** Interactive front-end prototype using local mock data and `localStorage` state persistence (no live backend or payment gateway yet).
+<p align="center">
+  <strong>Rescue surplus food before closing time.</strong><br>
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#try-a-pickup">Try a pickup</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#development">Development</a>
+</p>
 
----
+TuGuTuGu is a food rescue marketplace prototype for Jakarta. Local bakeries, cafés, restaurants, and grocery stores can offer unsold food as discounted **Surprise Bags** or free **Community Bags**. Customers choose a bag, check the pickup window, and collect it in person.
 
-## Features
+## Quick start
 
-### Consumer App
-- **Home Feed:** Location selector, live expiring deals countdown, curated carousels (*Midnight Rescue*, *Free Community Food*, *Near You*), and quick category browsing.
-- **Search & Filters:** Instant keyword search, category tabs, *Free Only* and *Midnight Deals* filters.
-- **Explore Map:** Interactive pan/zoom city map with **Area** and **Rescue Route** modes, marker clustering, draggable bottom sheet (`peek` / `half` / `full`), quick store preview cards, and *Toko* check-in stamps.
-- **Checkout & QR Pickup:** Supports **E-Wallet** (GoPay, OVO, DANA, ShopeePay), **Cash on Pickup (COD)**, and **Free Community Claim (Rp 0)** with generated QR order passes.
-- **Orders & Profile:** Active/past order tracking, QR pickup modal, editable profile, saved pickup locations, linked e-wallets, dietary preferences, notification alerts, FAQ, and prototype data reset.
-
-### Merchant Portal
-- **Auth Flow:** Demo merchant login and store registration flow.
-- **Orders & Check-in:** Order search, status filters (`All`, `Ready`, `Unpaid COD`, `Completed`, `Cancelled`), QR/Order ID lookup modal, COD cash confirmation, and order cancellation with stock restoration.
-- **Surplus Bags Management:** Create, edit, delete, and adjust real-time bag stock with photo presets, pricing, pickup windows, and dietary tags.
-- **Insights & Store Settings:** Food waste rescued (`kg` & `CO₂e`), confirmed revenue, pending COD totals, payment method mix, store open/paused toggle, payout channel preferences, and cashier alert settings.
-
----
-
-## Tech Stack
-
-- **Framework:** React 19 + TypeScript
-- **Build Tool:** Vite 8
-- **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`)
-- **Icons:** Lucide React
-- **Fonts:** Sora, Inter, JetBrains Mono (Google Fonts)
-
----
-
-## Getting Started
-
-### Prerequisites
-- Node.js 18+ (or Bun)
-
-### Installation & Local Development
+With **Node.js 22.13+** and **npm** installed, run these commands in the folder containing `package.json`.
 
 ```bash
-# 1. Clone the repository
-git clone <your-repo-url>
-cd <repo-folder>
-
-# 2. Install dependencies
-npm install
-
-# 3. Start the development server (runs on http://localhost:3000)
+npm ci
 npm run dev
 ```
 
-### Available Scripts
+Open [http://localhost:3000](http://localhost:3000) or the URL printed by Vite. The demo starts in the consumer view on your first visit. No Supabase account or `.env` file is required.
 
-| Command | Description |
+## Try a pickup
+
+Follow one order from the bakery shelf to the merchant dashboard.
+
+1. In **Search**, find **Morning Bakehouse Surprise Bag** from **Atelier Boulangerie** in Senopati. The demo price is **Rp35.000**, down from Rp140.000.
+2. Select **Reserve** and choose **Cash on Pickup (COD)** without a VIP voucher. Confirm the reservation, note the order ID, and select **View My Order**.
+3. In the same tab, go to **Profile → Login as a Merchant**. Submit the prefilled demo form.
+4. In **Orders & Check-in**, search for the order ID and select **Confirm Cash & Hand Over**.
+
+The payment status changes to **Paid** and the pickup status changes to **Completed**.
+
+> [!TIP]
+> Keep the tab open during the walkthrough. Refreshing restores the sample orders and stock. The browser saves selected preferences, VIP data, and reports in `localStorage`.
+
+## Features
+
+| Role | What you can do |
 | --- | --- |
-| `npm run dev` | Starts Vite dev server on port `3000` |
-| `npm run build` | Builds the production bundle to `dist/` |
-| `npm run preview` | Previews the production build locally |
-| `npm run lint` | Runs TypeScript type-checking (`tsc --noEmit`) |
+| **Consumer** | Explore pickup routes, filter by dietary preferences, claim free bags, apply VIP vouchers, and track orders. |
+| **Merchant** | Publish bags, adjust stock, confirm pickups, manage cost-per-click promotions, and review revenue and food rescue estimates. |
+| **Admin** | Verify merchants, moderate listings, review customer reports, and monitor promoted offers. |
 
----
+**Try the admin dashboard** by selecting **Profile → Log Out → Log in with Google → Admin TuGuTuGu** in the consumer app. The account picker is simulated.
 
-## Project Structure
+**Reset demo data** from **Profile → Account & Security → Reset Data ke Awal**.
 
-```text
-├── index.html                  # HTML entry point & Google Fonts
-├── public/assets/              # Static public brand assets
-├── src/
-│   ├── App.tsx                 # Root state, consumer/merchant switching, localStorage sync
-│   ├── main.tsx                # React mount point
-│   ├── index.css               # Tailwind CSS v4 setup & design tokens
-│   ├── types/
-│   │   └── marketplace.ts      # TypeScript interfaces for listings, orders, merchants
-│   ├── data/
-│   │   └── mockMarketplace.ts  # Seeded listings, orders, explore areas/routes, demo merchant
-│   └── components/
-│       ├── ConsumerHome.tsx
-│       ├── ConsumerSearch.tsx
-│       ├── ConsumerExplore.tsx
-│       ├── ConsumerOrders.tsx
-│       ├── ConsumerProfile.tsx
-│       ├── CheckoutFlow.tsx
-│       ├── ListingDetailSheet.tsx
-│       ├── FoodCard.tsx
-│       ├── HorizontalCarousel.tsx
-│       ├── QrCodeSvg.tsx
-│       └── MerchantPortal.tsx
-├── .env.example                # Environment variable template (no real secrets)
-├── .gitignore
-├── package.json
-├── tsconfig.json
-└── vite.config.ts
-```
+## Development
 
----
+The frontend uses **React 19**, **TypeScript**, **Vite 8**, **Tailwind CSS 4**, and **Lucide React**.
 
-## Security Note Before Pushing
+| Command | Purpose |
+| --- | --- |
+| `npm run lint` | Check TypeScript types with `tsc --noEmit`. |
+| `npm run build` | Build the app into `dist/`. |
+| `npm run preview` | Preview the latest build locally. |
 
-- Never commit `.env` or any file containing real API keys/credentials (`.gitignore` already ignores `.env` and `.env.*` while keeping `.env.example`).
-- All persistence in the current prototype runs locally in the browser via `localStorage` under `tugutugu_*` keys.
+### Where to make changes
+
+- [App.tsx](./src/App.tsx) manages role switching, orders, stock, and browser storage.
+- [mockMarketplace.ts](./src/data/mockMarketplace.ts) defines sample stores, bags, accounts, and VIP plans.
+- The [components directory](./src/components/) contains the consumer, merchant, and admin screens.
+
+### Optional Supabase backend
+
+The demo uses local data. Authentication, GoPay and ShopeePay payments, QR verification, and donations are simulated.
+
+The repository also includes a separate [Supabase API layer](./src/api/) and [database setup guide](./supabase/README.md). Adding a `.env` file alone does not switch the UI to Supabase.
+
+- `npm run db:bundle` rebuilds `supabase/setup.sql` from the migrations and seed data.
+- `npm run test:race` checks concurrent orders against a configured Supabase project. Use a test project because the script creates accounts and listings.
