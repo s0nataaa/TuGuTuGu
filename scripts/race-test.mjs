@@ -135,7 +135,7 @@ const b = await signUp('b', 'consumer');
 
   // ---- 6. insights ----
   const ins = await merchant.from('merchant_insights').select('*').single();
-  check('insights: total_revenue = 10000 (1 COD selesai)', Number(ins.data?.total_revenue) === 10000, JSON.stringify(ins.data));
+  check('insights: total_revenue = 10000 (1 COD selesai)', Number(ins.data?.total_revenue) === 10000, JSON.stringify(ins.data, null, 2));
 }
 
 console.log(failures === 0 ? '\nSEMUA LULUS' : `\n${failures} TES GAGAL`);

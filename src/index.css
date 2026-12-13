@@ -26,6 +26,7 @@
     font-family: var(--font-sans);
     color: #1A1A1A;
     background-color: #FFFFFF;
+    padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
     transition: background-color 180ms ease, color 180ms ease;
   }
 

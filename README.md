@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./public/assets/aistudio/TuguTugu_Logo_fab5865f.jpg" width="128" alt="TuGuTuGu logo">
+  <img src="./assets/logo.png" width="128" alt="TuGuTuGu logo">
 </p>
 
 <h1 align="center">TuGuTuGu</h1>
